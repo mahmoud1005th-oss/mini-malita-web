@@ -237,7 +237,8 @@ body {
 }
 
 #btn-grenade,
-#btn-weapon {
+#btn-weapon,
+#btn-char {
   width: 58px;
   height: 44px;
   border-radius: 12px;
