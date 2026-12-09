@@ -8,7 +8,7 @@
 import { SOLDIER } from './config.js';
 import { createSoldier, stepSoldier } from './physics.js';
 import { lineBlocked } from './collision.js';
-import { WEAPONS, spawnBullet } from './weapons.js';
+import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js';
 
 // Spawn points in the stage-1 test arena; maps.js will supply these per map.
 const SPAWNS = [
@@ -88,7 +88,7 @@ export function update(world, dt) {
       bot.aimJitter = (Math.random() - 0.5) * 0.16;
       bot.aimTimer = 0.45 + Math.random() * 0.6;
     }
-    bot.facing = dx >= 0 ? 1 : -1;
+    bot.facing = Math.cos(bot.aimAngle) >= 0 ? 1 : -1; // body follows the gun
 
     bot.fireTimer -= dt;
     const guarded = player.guard > 0; // brief protection after a respawn
@@ -101,7 +101,8 @@ export function update(world, dt) {
         world.solids
       );
       if (clear) {
-        spawnBullet(world, bot.x + bot.w / 2, bot.y + bot.h / 2, bot.aimAngle + bot.aimJitter, bot.weapon, 'bot');
+        const m = muzzlePoint(bot);
+        spawnBullet(world, m.x, m.y, m.angle + bot.aimJitter, bot.weapon, 'bot');
         bot.fireTimer = bot.weapon.fireInterval * (2.2 + Math.random() * 1.3);
       }
     }
@@ -126,8 +127,19 @@ export function draw(ctx, world) {
     ctx.fillStyle = '#e05a5a';
     ctx.fillRect(left + 3, top + 14, SOLDIER.width - 6, SOLDIER.height - 24);
     ctx.fillRect(left + 6, top, SOLDIER.width - 12, 15);
+    // visor and gun both look along the aim, never along the last step
+    const aim = bot.aimAngle || 0;
+    const ax = Math.cos(aim);
+    const ay = Math.sin(aim);
     ctx.fillStyle = '#2a2a2a';
-    ctx.fillRect(bot.facing > 0 ? left + SOLDIER.width - 12 : left + 6, top + 4, 6, 5);
+    ctx.fillRect(left + SOLDIER.width / 2 + ax * 6 - 3, top + 4 + ay * 4, 6, 5);
+    const m = muzzlePoint(bot);
+    ctx.save();
+    ctx.translate(m.cx + ax * 6, m.cy + ay * 6);
+    ctx.rotate(aim);
+    ctx.fillStyle = '#8b98a8';
+    ctx.fillRect(0, -2, 16, 4);
+    ctx.restore();
 
     // health pip above the head
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
