@@ -3,6 +3,10 @@
 // 120 Hz screen while physics still runs at 60 Hz.
 
 import { PHYS, RENDER, SOLDIER, WORLD } from './config.js';
+import * as Weapons from './weapons.js';
+import * as Pickups from './pickups.js';
+import * as Bots from './bots.js';
+import * as fx from './fx.js';
 
 const SKY_TOP = '#141d2b';
 const SKY_BOTTOM = '#2b3a4d';
@@ -128,7 +132,7 @@ export function createRenderer(canvas) {
   }
 
   function draw(state, alpha, dt) {
-    const { player, solids, cam } = state;
+    const { player, solids, cam, world } = state;
     const px = player.prevX + (player.x - player.prevX) * alpha;
     const py = player.prevY + (player.y - player.prevY) * alpha;
     const zoom = RENDER.zoom;
@@ -140,7 +144,8 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.translate(viewW / 2, viewH / 2);
     ctx.scale(zoom, zoom);
-    ctx.translate(-cam.x, -cam.y);
+    const kick = world ? fx.shakeOffset(world) : { x: 0, y: 0 };
+    ctx.translate(-cam.x + kick.x, -cam.y + kick.y);
 
     // parallax hills, clamped so they never reveal the world edge
     const farX = (cam.x - WORLD.width / 2) * 0.15;
@@ -167,6 +172,14 @@ export function createRenderer(canvas) {
     }
 
     for (const p of solids) drawPlatform(p);
+
+    // one camera transform for the whole frame: entities draw inside it
+    if (world) {
+      Bots.draw(ctx, world);
+      Pickups.draw(ctx, world);
+      Weapons.draw(ctx, world);
+      fx.draw(ctx, world);
+    }
 
     if (player.thrusting) emitSmoke(px, py + SOLDIER.height / 2, dt);
     for (const p of puffs) {

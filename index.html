@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Mini Malita - المرحلة 1</title>
-<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
 
@@ -22,9 +22,11 @@
     <div class="bar-box"><div id="fuel-fill" class="bar-fill"></div></div>
   </div>
   <div class="hud-right">
-    <div id="status-text">المرحلة 1: الفيزياء والطيران</div>
-    <div id="map-name">test-arena</div>
+    <div id="status-text">مرحلة 2: أسلحة وقتال</div>
+    <div id="weapon-label">Pistol</div>
+    <div id="score-label">K 0  D 0</div>
   </div>
+  <div id="kill-feed"></div>
 </div>
 
 <div id="debug-text"></div>
@@ -33,6 +35,10 @@
 <div class="controls">
   <div class="joy-zone" id="joy-move"><div class="joy-stick" id="stick-move"></div></div>
   <div class="right-side">
+    <div class="button-row">
+      <button id="btn-grenade" type="button">قنبلة</button>
+      <button id="btn-weapon" type="button">سلاح</button>
+    </div>
     <button id="btn-jetpack" type="button">طيران</button>
     <div class="joy-zone" id="joy-aim"><div class="joy-stick" id="stick-aim"></div></div>
   </div>

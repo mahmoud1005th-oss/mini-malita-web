@@ -27,6 +27,42 @@ export function isOnGround(e, solids, bounds) {
   return false;
 }
 
+// Does the segment (x1,y1)-(x2,y2) touch this rectangle? Slab method. Bullets
+// move up to ~32 px per step, more than a 28 px soldier is wide, so a point test
+// would tunnel straight through a target.
+export function segmentHitsRect(x1, y1, x2, y2, r) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = 0;
+  let t1 = 1;
+  const axes = [
+    [x1, dx, r.x, r.x + r.w],
+    [y1, dy, r.y, r.y + r.h],
+  ];
+  for (const [start, delta, min, max] of axes) {
+    if (Math.abs(delta) < 1e-9) {
+      if (start < min || start > max) return false;
+      continue;
+    }
+    let a = (min - start) / delta;
+    let b = (max - start) / delta;
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a);
+    t1 = Math.min(t1, b);
+    if (t0 > t1) return false;
+  }
+  return t1 >= t0;
+}
+
+// Segment versus every solid: used by bots before they fire, so nobody shoots
+// through a wall, and by bullets so they stop at one.
+export function lineBlocked(x1, y1, x2, y2, solids) {
+  for (const s of solids) {
+    if (segmentHitsRect(x1, y1, x2, y2, s)) return true;
+  }
+  return false;
+}
+
 export function moveAndCollide(e, solids, dt, bounds) {
   const contact = { hitX: false, hitY: false, landed: false, landedSpeed: 0 };
 

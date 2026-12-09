@@ -12,7 +12,11 @@ import { createCamera, updateCamera } from './camera.js';
 import { createRenderer } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
+import * as fx from './fx.js';
+import * as audio from './audio.js';
 import * as Weapons from './weapons.js';
+import { cycleWeapon } from './weapons.js';
+import * as Pickups from './pickups.js';
 import * as Bots from './bots.js';
 import * as Network from './network.js';
 
@@ -27,6 +31,9 @@ const hud = createHud({
   fuelFill: document.getElementById('fuel-fill'),
   statusText: document.getElementById('status-text'),
   debugText: document.getElementById('debug-text'),
+  feedBox: document.getElementById('kill-feed'),
+  weaponLabel: document.getElementById('weapon-label'),
+  scoreLabel: document.getElementById('score-label'),
 });
 
 const input = createInput({
@@ -49,10 +56,35 @@ const world = {
 };
 
 Weapons.init(world);
+Pickups.init(world);
 Bots.init(world);
 Network.init(world);
+fx.init(world);
 
-hud.setStatus('المرحلة 1: الفيزياء والطيران');
+// Browsers keep audio asleep until the player touches the screen.
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+
+let grenadeQueued = false;
+const grenadeButton = document.getElementById('btn-grenade');
+if (grenadeButton) {
+  grenadeButton.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    grenadeQueued = true;
+    grenadeButton.classList.add('active');
+  });
+  const release = () => grenadeButton.classList.remove('active');
+  grenadeButton.addEventListener('pointerup', release);
+  grenadeButton.addEventListener('pointercancel', release);
+}
+const weaponButton = document.getElementById('btn-weapon');
+if (weaponButton) {
+  weaponButton.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    cycleWeapon(world);
+  });
+}
+
+hud.setStatus('مرحلة 2: أسلحة وقتال');
 const mapLabel = document.getElementById('map-name');
 if (mapLabel) mapLabel.textContent = map.name;
 
@@ -67,6 +99,7 @@ function respawn() {
   player.hp = player.maxHp;
   player.dead = false;
   player.fallDamage = 0;
+  world.respawnTimer = 0;
 }
 
 // Screen position of the soldier, for mouse aim and for the render pass.
@@ -84,6 +117,7 @@ function focusOnScreen(alpha) {
 function step(dt) {
   const focus = focusOnScreen(1);
   const snap = input.sample(focus.x, focus.y);
+  world.input = snap;
 
   if (snap.aimActive) {
     player.aimAngle = snap.aimAngle;
@@ -92,14 +126,30 @@ function step(dt) {
   }
   if (snap.moveX !== 0) player.facing = snap.moveX > 0 ? 1 : -1;
 
+  snap.grenade = grenadeQueued;
+  grenadeQueued = false;
+
   stepSoldier(player, snap, world.solids, dt);
 
   world.time += dt;
   Weapons.update(world, dt);
+  Pickups.update(world, dt);
   Bots.update(world, dt);
   Network.update(world, dt);
+  fx.step(world, dt);
+  fx.stepFeed(world, dt);
 
-  if (player.dead) respawn();
+  if (player.dead) {
+    if (!world.respawnTimer) {
+      world.respawnTimer = 2; // seconds, on the simulation clock
+      world.score.deaths++;
+      fx.feed(world, 'You were killed', 'bad');
+      fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
+    } else {
+      world.respawnTimer -= dt;
+      if (world.respawnTimer <= 0) respawn();
+    }
+  }
 }
 
 const loop = createFixedLoop(step);
@@ -117,7 +167,7 @@ function frame(nowMs) {
   const focus = focusOnScreen(alpha);
   updateCamera(cam, focus.px, focus.py, renderer.viewW / RENDER.zoom, renderer.viewH / RENDER.zoom);
 
-  renderer.draw({ player, solids: world.solids, cam }, alpha, frameTime);
+  renderer.draw({ player, solids: world.solids, cam, world }, alpha, frameTime);
 
   fpsAccum += frameTime;
   fpsFrames++;
@@ -126,7 +176,7 @@ function frame(nowMs) {
     fpsAccum = 0;
     fpsFrames = 0;
   }
-  hud.update(player, fps);
+  hud.update(player, fps, world);
 
   requestAnimationFrame(frame);
 }
