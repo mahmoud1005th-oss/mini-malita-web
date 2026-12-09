@@ -58,7 +58,14 @@ export function draw(ctx, id, x, y, facing, height) {
   ctx.save();
   ctx.translate(x, y);
   if (facing < 0) ctx.scale(-1, 1);
-  ctx.drawImage(img, f.x, f.y, f.w, f.h, -f.w * s / 2, -f.h * s, f.w * s, f.h * s);
+  // Crisp, not soft: nearest-neighbour sampling, then snap the drawn box to the
+  // device pixel grid so a fractional camera scale cannot blur the art.
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  const w = f.w * s;
+  const h = f.h * s;
+  ctx.drawImage(img, f.x, f.y, f.w, f.h, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h));
+  ctx.imageSmoothingEnabled = prev;
   ctx.restore();
   return true;
 }
