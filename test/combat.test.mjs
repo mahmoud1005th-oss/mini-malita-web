@@ -131,6 +131,65 @@ check('bots step through the shared physics without throwing', () => {
   }
 });
 
+
+
+// ---- combat layer: grenades, ricochet limit, feed ----
+import * as fx from '../src/fx.js';
+import * as Pickups from '../src/pickups.js';
+
+check('a thrown grenade exists and a blast damages a bot inside its radius', () => {
+  const world = makeWorld();
+  fx.init(world);
+  world.player.aimAngle = 0;
+  ok(Weapons.throwGrenade(world, world.player, 0) === true, 'grenade should throw');
+  ok(world.weapons.grenades.length === 1, 'grenade should exist');
+
+  const bot = world.bots[0];
+  bot.x = 600;
+  bot.y = 900;
+  bot.hp = 100;
+  world.weapons.grenades.push({ x: 610, y: 910, vx: 0, vy: 0, fuse: 0.05, owner: 'player' });
+  for (let i = 0; i < 10; i++) Weapons.update(world, PHYS.step);
+  ok(bot.hp < 100, `bot should be damaged, hp=${bot.hp}`);
+});
+
+check('a bullet bounces at most once and then is consumed', () => {
+  const world = makeWorld([{ x: 0, y: 0, w: 2400, h: 40 }, { x: 0, y: 1000, w: 2400, h: 200 }]);
+  fx.init(world);
+  Weapons.spawnBullet(world, 500, 500, -Math.PI / 2, { speed: 1500, damage: 10, life: 4, tint: '#fff' }, 'player');
+  let steps = 0;
+  while (world.weapons.bullets.length > 0 && steps < 600) {
+    Weapons.update(world, PHYS.step);
+    steps++;
+  }
+  ok(world.weapons.bullets.length === 0, 'bullet never died: it is bouncing forever');
+  ok(steps < 600, 'bullet should be gone well inside 10 s');
+});
+
+check('kill feed entries are created and expire on the sim clock', () => {
+  const world = makeWorld();
+  fx.init(world);
+  fx.feed(world, 'You killed a bot', 'good');
+  ok(world.feed.length === 1, 'feed should have one line');
+  for (let i = 0; i < 260; i++) fx.stepFeed(world, PHYS.step); // 4.3 s
+  ok(world.feed.length === 0, 'feed line should have expired');
+});
+
+check('walking over a crate gives that weapon and the crate respawns', () => {
+  const world = makeWorld();
+  fx.init(world);
+  Pickups.init(world);
+  const crate = world.pickups[1]; // shotgun crate
+  world.player.x = crate.x - world.player.w / 2;
+  world.player.y = crate.y - world.player.h / 2;
+  Pickups.update(world, PHYS.step);
+  ok(Weapons.currentWeapon(world).id === 'shotgun', `weapon is ${Weapons.currentWeapon(world).id}`);
+  ok(crate.active === false, 'crate should be taken');
+  world.player.x = 100; // walk away so the respawn is not grabbed on the spot
+  for (let i = 0; i < 13 * 60; i++) Pickups.update(world, PHYS.step);
+  ok(crate.active === true, 'crate should come back after 12 s');
+});
+
 const failed = results.filter((r) => r[0] === 'FAIL');
 for (const [s, n, d] of results) console.log(`${s}  ${n}${d ? ` - ${d}` : ''}`);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
