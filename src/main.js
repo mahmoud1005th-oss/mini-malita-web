@@ -99,6 +99,7 @@ function respawn() {
   player.hp = player.maxHp;
   player.dead = false;
   player.fallDamage = 0;
+  player.guard = 1.6; // bots hold fire for a moment after a respawn
   world.respawnTimer = 0;
 }
 
@@ -130,6 +131,8 @@ function step(dt) {
   grenadeQueued = false;
 
   stepSoldier(player, snap, world.solids, dt);
+
+  if (player.guard > 0) player.guard = Math.max(0, player.guard - dt);
 
   world.time += dt;
   Weapons.update(world, dt);
