@@ -98,19 +98,26 @@ body {
 /* ---------- controls ---------- */
 .controls {
   position: fixed;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  left: calc(18px + env(safe-area-inset-left));
-  right: calc(18px + env(safe-area-inset-right));
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  inset: 0;
   pointer-events: none;
 }
 
+/* absolute placement: the sticks stay on the physical left/right of the
+   screen whatever the page's text direction is */
+#joy-move {
+  position: fixed;
+  left: calc(18px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+
 .right-side {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
   display: flex;
-  align-items: flex-end;
-  gap: 14px;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
 .joy-zone {
@@ -147,7 +154,6 @@ body {
   font-family: inherit;
   pointer-events: auto;
   touch-action: none;
-  margin-bottom: 6px;
 }
 
 #btn-jetpack.active {
