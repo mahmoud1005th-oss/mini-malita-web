@@ -10,6 +10,7 @@ import { createSoldier, stepSoldier } from './physics.js';
 import { lineBlocked } from './collision.js';
 import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js';
 import * as Art from './art.js';
+import * as Sprites from './sprites.js';
 
 // Spawn points in the stage-1 test arena; maps.js will supply these per map.
 const SPAWNS = [
@@ -31,6 +32,7 @@ function spawnBot(world, i) {
   bot.maxHp = 100;
   bot.dead = false;
   bot.weapon = WEAPONS[i % WEAPONS.length]; // a pool, so they are not identical
+  bot.sprite = Sprites.FRAMES[(i * 5 + 3) % Sprites.FRAMES.length].id; // stable per bot
   bot.fireTimer = 1.2 + Math.random() * 1.2;
   bot.aimJitter = (Math.random() - 0.5) * 0.1;
   bot.aimTimer = 0.4 + Math.random() * 0.6;
@@ -125,7 +127,10 @@ export function draw(ctx, world) {
       ctx.fill();
     }
 
-    Art.drawSoldier(ctx, {
+    const botFlip = Math.cos(bot.aimAngle || 0) < 0;
+    const botSprite = !!(bot.sprite && Sprites.isReady() &&
+      Sprites.draw(ctx, bot.sprite, left + SOLDIER.width / 2, top + SOLDIER.height, botFlip ? -1 : 1, SOLDIER.height));
+    if (!botSprite) Art.drawSoldier(ctx, {
       x: left + SOLDIER.width / 2,
       y: top + SOLDIER.height / 2,
       angle: bot.aimAngle || 0,
