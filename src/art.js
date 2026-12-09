@@ -28,6 +28,10 @@ const CLASSIC_10_CHARACTERS = [
     { name: "10. Rookie (المجند)", cfg: { skinColor: "#f5cd79", hairStyle: 2, hairColor: "#e67e22", eyebrowColor: "#e67e22", sideburns: false, eyebrowStyle: 0, eyeStyle: 0, mouthStyle: 0, shirtStyle: 0, shirtColor: "#2ecc71", undershirtColor: "#ffffff", pantsColor: "#3498db", glovesColor: "#7f8c8d", bootsColor: "#2c3e50", hatStyle: 0, hatColor: "#fff", beardStyle: 0, scarfEnabled: true, scarfColor: "#2ecc71", headScale: 1.0, bodyScale: 0.9, cosmeticVest: false } }
 ];
 
+// The engine's name for his preset list.
+export const CHARACTERS = CLASSIC_10_CHARACTERS;
+
+
 function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFiring, weaponName, customCfg, isBot) {
     const cfg = customCfg || DEFAULT_CFG;
     const facingLeft = Math.cos(angle) < 0;
