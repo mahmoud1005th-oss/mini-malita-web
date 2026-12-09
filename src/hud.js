@@ -15,7 +15,10 @@ export function createHud({ hpFill, fuelFill, statusText, debugText, feedBox, we
       fuelFill.style.width = `${Math.round(player.fuel * 100)}%`;
       fuelFill.style.background = player.fuel < 0.25 ? '#e74c3c' : '#f39c12';
     }
-    if (weaponLabel && world?.weapons) weaponLabel.textContent = currentWeapon(world).name;
+    if (weaponLabel && world?.weapons) {
+      const who = world.character ? ` · ${world.character.name}` : '';
+      weaponLabel.textContent = currentWeapon(world).name + who;
+    }
     if (scoreLabel && world?.score) {
       scoreLabel.textContent = `K ${world.score.kills}  D ${world.score.deaths}`;
     }
