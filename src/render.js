@@ -1,0 +1,199 @@
+// Renderer. Reads the world state and draws it; never changes it. Positions are
+// interpolated between the last two fixed steps so motion stays smooth on a
+// 120 Hz screen while physics still runs at 60 Hz.
+
+import { PHYS, RENDER, SOLDIER, WORLD } from './config.js';
+
+const SKY_TOP = '#141d2b';
+const SKY_BOTTOM = '#2b3a4d';
+const HILL_FAR = '#1c2a3a';
+const HILL_NEAR = '#22344a';
+const ROCK = '#3d4a5c';
+const ROCK_TOP = '#55677d';
+const ROCK_SHADE = '#2a3543';
+const BODY = '#1dd1a1';
+const BODY_DARK = '#12a37c';
+const VISOR = '#ffd166';
+const AIM = 'rgba(255, 91, 91, 0.55)';
+
+export function createRenderer(canvas) {
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let dpr = 1;
+  let viewW = canvas.clientWidth || 800;
+  let viewH = canvas.clientHeight || 450;
+  let sky = null;
+  const puffs = [];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = canvas.clientWidth || window.innerWidth;
+    viewH = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    sky = ctx.createLinearGradient(0, 0, 0, viewH);
+    sky.addColorStop(0, SKY_TOP);
+    sky.addColorStop(1, SKY_BOTTOM);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+  function emitSmoke(x, y, dt) {
+    if (!RENDER.smoke) return;
+    if (puffs.length < 90) {
+      puffs.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y,
+        vx: (Math.random() - 0.5) * 40,
+        vy: 60 + Math.random() * 60,
+        life: 0,
+        max: RENDER.smokeLife * (0.7 + Math.random() * 0.6),
+        r: 2.5 + Math.random() * 2,
+      });
+    }
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.life += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.98;
+      p.vy *= 0.98;
+      if (p.life >= p.max) puffs.splice(i, 1);
+    }
+  }
+
+  function drawPlatform(p) {
+    ctx.fillStyle = ROCK;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = ROCK_SHADE;
+    ctx.fillRect(p.x, p.y + Math.min(6, p.h), p.w, Math.max(0, p.h - 6));
+    ctx.fillStyle = ROCK_TOP;
+    ctx.fillRect(p.x, p.y, p.w, Math.min(4, p.h));
+  }
+
+  function drawSoldier(x, y, facing, aimAngle, thrusting) {
+    const w = SOLDIER.width;
+    const h = SOLDIER.height;
+    const left = x - w / 2;
+    const top = y - h / 2;
+
+    // jetpack on the back
+    ctx.fillStyle = '#6b7c93';
+    ctx.fillRect(facing > 0 ? left - 7 : left + w + 1, top + 12, 6, 18);
+
+    // legs
+    ctx.fillStyle = BODY_DARK;
+    ctx.fillRect(left + 5, top + h - 12, 6, 12);
+    ctx.fillRect(left + w - 11, top + h - 12, 6, 12);
+
+    // torso
+    ctx.fillStyle = BODY;
+    ctx.fillRect(left + 3, top + 14, w - 6, h - 24);
+
+    // head + visor
+    ctx.fillStyle = BODY;
+    ctx.fillRect(left + 6, top, w - 12, 15);
+    ctx.fillStyle = VISOR;
+    ctx.fillRect(facing > 0 ? left + w - 12 : left + 6, top + 4, 6, 5);
+
+    // boots glow while the jetpack fires (smoke comes out of the feet)
+    if (thrusting) {
+      ctx.fillStyle = 'rgba(255, 176, 96, 0.85)';
+      ctx.fillRect(left + 4, top + h - 3, w - 8, 3);
+    }
+  }
+
+  function drawAim(x, y, angle) {
+    const muzzleX = x + Math.cos(angle) * (SOLDIER.width * 0.6);
+    const muzzleY = y + Math.sin(angle) * (SOLDIER.width * 0.6);
+    ctx.strokeStyle = AIM;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < RENDER.aimLines; i++) {
+      const start = 18 + i * (RENDER.aimLineLength + RENDER.aimLineGap);
+      ctx.beginPath();
+      ctx.moveTo(muzzleX + Math.cos(angle) * start, muzzleY + Math.sin(angle) * start);
+      ctx.lineTo(
+        muzzleX + Math.cos(angle) * (start + RENDER.aimLineLength),
+        muzzleY + Math.sin(angle) * (start + RENDER.aimLineLength)
+      );
+      ctx.stroke();
+    }
+    if (RENDER.laser) {
+      ctx.strokeStyle = 'rgba(255, 71, 87, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(muzzleX, muzzleY);
+      ctx.lineTo(muzzleX + Math.cos(angle) * 320, muzzleY + Math.sin(angle) * 320);
+      ctx.stroke();
+    }
+  }
+
+  function draw(state, alpha, dt) {
+    const { player, solids, cam } = state;
+    const px = player.prevX + (player.x - player.prevX) * alpha;
+    const py = player.prevY + (player.y - player.prevY) * alpha;
+    const zoom = RENDER.zoom;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = sky || SKY_BOTTOM;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    ctx.save();
+    ctx.translate(viewW / 2, viewH / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-cam.x, -cam.y);
+
+    // parallax hills, clamped so they never reveal the world edge
+    const farX = (cam.x - WORLD.width / 2) * 0.15;
+    const nearX = (cam.x - WORLD.width / 2) * 0.3;
+    ctx.fillStyle = HILL_FAR;
+    for (let i = -1; i < 6; i++) {
+      const hx = cam.x - viewW + i * (viewW * 0.45) - farX;
+      ctx.beginPath();
+      ctx.moveTo(hx, cam.y + viewH);
+      ctx.lineTo(hx + viewW * 0.22, cam.y + viewH * 0.12);
+      ctx.lineTo(hx + viewW * 0.45, cam.y + viewH);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = HILL_NEAR;
+    for (let i = -1; i < 6; i++) {
+      const hx = cam.x - viewW + i * (viewW * 0.4) - nearX;
+      ctx.beginPath();
+      ctx.moveTo(hx, cam.y + viewH);
+      ctx.lineTo(hx + viewW * 0.2, cam.y + viewH * 0.3);
+      ctx.lineTo(hx + viewW * 0.4, cam.y + viewH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    for (const p of solids) drawPlatform(p);
+
+    if (player.thrusting) emitSmoke(px, py + SOLDIER.height / 2, dt);
+    for (const p of puffs) {
+      const t = p.life / p.max;
+      ctx.fillStyle = `rgba(214, 219, 226, ${0.45 * (1 - t)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * (1 + t * 1.8), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    drawAim(px, py, player.aimAngle);
+    drawSoldier(px, py, player.facing, player.aimAngle, player.thrusting);
+
+    ctx.restore();
+  }
+
+  return {
+    draw,
+    resize,
+    get viewW() {
+      return viewW;
+    },
+    get viewH() {
+      return viewH;
+    },
+    get zoom() {
+      return RENDER.zoom;
+    },
+  };
+}
