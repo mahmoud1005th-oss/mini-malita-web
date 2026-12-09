@@ -10,6 +10,7 @@
 // twice. A bullet bounces off a wall at most once (a grazing ricochet) and is
 // consumed on the next contact, so nothing bounces forever.
 
+import { SOLDIER } from './config.js';
 import { lineBlocked, segmentHitsRect } from './collision.js';
 import * as fx from './fx.js';
 import * as audio from './audio.js';
@@ -61,6 +62,25 @@ export function cycleWeapon(world) {
   fx.feed(world, `Weapon: ${currentWeapon(world).name}`, 'info');
 }
 
+// One definition of where the gun ends. entity.x / entity.y is the soldier's
+// CENTRE (physics and render agree on that), so the gun sits at chest height
+// and points along the aim. Bullets, the muzzle flash, the casings, the aim
+// lines and the drawn gun all read this, so they can never drift apart.
+export const MUZZLE_LENGTH = SOLDIER.width * 0.8;
+
+export function muzzlePoint(entity) {
+  const angle = entity.aimAngle || 0;
+  const cx = entity.x;
+  const cy = entity.y - SOLDIER.height * 0.14; // chest, just above the centre
+  return {
+    x: cx + Math.cos(angle) * MUZZLE_LENGTH,
+    y: cy + Math.sin(angle) * MUZZLE_LENGTH,
+    cx,
+    cy,
+    angle,
+  };
+}
+
 export function spawnBullet(world, x, y, angle, weapon, owner) {
   world.weapons.bullets.push({
     x,
@@ -76,17 +96,14 @@ export function spawnBullet(world, x, y, angle, weapon, owner) {
 }
 
 function fire(world, entity, weapon, owner) {
-  const cx = entity.x + entity.w / 2;
-  const cy = entity.y + entity.h / 2;
-  const angle = entity.aimAngle;
-  const muzzleX = cx + Math.cos(angle) * (entity.w * 0.6);
-  const muzzleY = cy + Math.sin(angle) * (entity.w * 0.6);
+  const m = muzzlePoint(entity);
+  const angle = m.angle;
   for (let i = 0; i < weapon.pellets; i++) {
     const jitter = (Math.random() - 0.5) * 2 * weapon.spread;
-    spawnBullet(world, muzzleX, muzzleY, angle + jitter, weapon, owner);
+    spawnBullet(world, m.x, m.y, angle + jitter, weapon, owner);
   }
-  fx.muzzleFlash(world, muzzleX, muzzleY, angle, weapon.tint);
-  fx.casing(world, cx, cy, entity.facing || 1);
+  fx.muzzleFlash(world, m.x, m.y, angle, weapon.tint);
+  fx.casing(world, m.cx, m.cy, entity.facing || 1);
   if (owner === 'player') audio.shot(weapon.id);
 }
 
@@ -105,8 +122,9 @@ export function throwGrenade(world, entity, angle) {
   const w = world.weapons;
   if (w.grenadeCooldown > 0) return false;
   w.grenadeCooldown = GRENADE.cooldown;
-  const cx = entity.x + entity.w / 2;
-  const cy = entity.y + entity.h / 2;
+  const m = muzzlePoint(entity);
+  const cx = m.x;
+  const cy = m.y;
   w.grenades.push({
     x: cx + Math.cos(angle) * 22,
     y: cy + Math.sin(angle) * 22,
