@@ -30,7 +30,9 @@ function spawnBot(world, i) {
   bot.maxHp = 100;
   bot.dead = false;
   bot.weapon = WEAPONS[i % WEAPONS.length]; // a pool, so they are not identical
-  bot.fireTimer = 0.8 + Math.random() * 0.8;
+  bot.fireTimer = 1.2 + Math.random() * 1.2;
+  bot.aimJitter = (Math.random() - 0.5) * 0.1;
+  bot.aimTimer = 0.4 + Math.random() * 0.6;
   bot.respawnTimer = 0;
   bot.patrolDir = i % 2 === 0 ? 1 : -1;
   bot.patrolTimer = 1.5 + Math.random();
@@ -79,10 +81,18 @@ export function update(world, dt) {
     }
 
     bot.aimAngle = input.aimAngle;
+    // Bots are not aimbots: the error drifts, so a moving player is missed
+    // often and an idle one is still hit.
+    bot.aimTimer -= dt;
+    if (bot.aimTimer <= 0) {
+      bot.aimJitter = (Math.random() - 0.5) * 0.16;
+      bot.aimTimer = 0.45 + Math.random() * 0.6;
+    }
     bot.facing = dx >= 0 ? 1 : -1;
 
     bot.fireTimer -= dt;
-    if (!player.dead && dist < 650 && bot.fireTimer <= 0) {
+    const guarded = player.guard > 0; // brief protection after a respawn
+    if (!player.dead && !guarded && dist < 650 && bot.fireTimer <= 0) {
       const clear = !lineBlocked(
         bot.x + bot.w / 2,
         bot.y + bot.h / 2,
@@ -91,8 +101,8 @@ export function update(world, dt) {
         world.solids
       );
       if (clear) {
-        spawnBullet(world, bot.x + bot.w / 2, bot.y + bot.h / 2, bot.aimAngle, bot.weapon, 'bot');
-        bot.fireTimer = bot.weapon.fireInterval * (1.6 + Math.random());
+        spawnBullet(world, bot.x + bot.w / 2, bot.y + bot.h / 2, bot.aimAngle + bot.aimJitter, bot.weapon, 'bot');
+        bot.fireTimer = bot.weapon.fireInterval * (2.2 + Math.random() * 1.3);
       }
     }
 
