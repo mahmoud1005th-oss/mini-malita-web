@@ -188,11 +188,12 @@ body {
 /* ---------- combat layer ---------- */
 #kill-feed {
   position: fixed;
-  top: calc(52px + env(safe-area-inset-top));
-  right: calc(15px + env(safe-area-inset-right));
+  top: calc(46px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: 4px;
   pointer-events: none;
   font-size: 12px;
