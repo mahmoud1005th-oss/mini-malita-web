@@ -1,0 +1,11 @@
+{
+  "name": "mini-malita-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mini Malita - web build. Stage 1: base, physics, jetpack, touch controls.",
+  "scripts": {
+    "check": "node --check src/*.js",
+    "test": "node test/physics.test.mjs"
+  }
+}
