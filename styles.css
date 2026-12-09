@@ -184,3 +184,71 @@ body {
     display: block;
   }
 }
+
+/* ---------- combat layer ---------- */
+#kill-feed {
+  position: fixed;
+  top: calc(52px + env(safe-area-inset-top));
+  right: calc(15px + env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+  font-size: 12px;
+}
+
+.feed-line {
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+  padding: 2px 7px;
+  color: #e6e6e6;
+}
+
+.feed-line.good {
+  color: #7bed9f;
+}
+
+.feed-line.bad {
+  color: #ff7675;
+}
+
+.feed-line.info {
+  color: #ffeaa7;
+}
+
+#weapon-label {
+  font-size: 12px;
+  color: #ffeaa7;
+  margin-top: 2px;
+}
+
+#score-label {
+  font-size: 12px;
+  color: #dfe6e9;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+}
+
+#btn-grenade,
+#btn-weapon {
+  width: 58px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #dfe6e9;
+  font-size: 12px;
+  font-family: inherit;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#btn-grenade.active {
+  background: rgba(243, 156, 18, 0.45);
+}
