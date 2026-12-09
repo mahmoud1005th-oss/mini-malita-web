@@ -1,0 +1,63 @@
+// Mini Malita - stage 1 config
+//
+// Every motion number is in pixels per second (px/s) or pixels per second
+// squared (px/s^2), measured on a 48 px tall soldier. If you change
+// SOLDIER.height, lin() rescales every px/s and px/s^2 by height/48, so the
+// feel stays the same at any soldier size. Unitless values (friction,
+// multipliers, seconds) are never scaled.
+
+export const SOLDIER = { width: 28, height: 48 };
+
+// height / 48 - the tuning reference height
+export const SCALE = SOLDIER.height / 48;
+
+const lin = (v) => v * SCALE; // px/s, px/s^2, px
+const plain = (v) => v; // unitless
+
+export const WORLD = { width: 2400, height: 1200 };
+
+export const PHYS = {
+  // Fixed physics step. Everything below is applied per step, never per
+  // rendered frame, so a 60 Hz phone and a 120 Hz phone run the same game.
+  step: 1 / 60,
+  maxStepsPerFrame: 5,
+
+  gravity: lin(2100),
+  jetThrust: lin(3500),
+  thrustToGravity: 3500 / 2100, // 1.667 - this ratio is the feel; tune it here
+  maxRise: lin(900),
+  takeoffPulseMin: lin(610),
+  takeoffPulseMax: lin(1150),
+  // The takeoff pulse is an impulse, so it is allowed to exceed maxRise while it
+  // plays out. Sustained thrust is capped at maxRise.
+  takeoffPulseWindow: plain(0.15),
+
+  fuelSeconds: plain(5.0),
+  fuelDrainPerSecond: 1 / 5.0, // full tank in 5 s of thrust
+  fuelRefillGroundSeconds: plain(6.0),
+  fuelRefillAirSeconds: plain(12.0),
+
+  walk: lin(290),
+  groundAccel: lin(1900),
+  groundFrictionPerTick: plain(0.8), // per 1/60 s tick, applied once per fixed step
+  airFrictionPerTick: plain(0.99),
+  airControlThrusting: plain(0.85),
+  airControlFalling: plain(0.55),
+
+  terminalFall: lin(1300),
+  lethalFall: lin(2000),
+
+  moveDeadZone: 0.15,
+  thrustDeadZone: 0.25,
+};
+
+export const RENDER = {
+  zoom: 1,
+  aimLines: 3, // three short lines from the muzzle; the laser is the optional setting
+  aimLineLength: 30,
+  aimLineGap: 9,
+  laser: false,
+  smoke: true, // the jetpack leaves smoke from the boots, not fire
+  smokeInterval: 0.035, // seconds between puffs while thrusting
+  smokeLife: 0.55,
+};
