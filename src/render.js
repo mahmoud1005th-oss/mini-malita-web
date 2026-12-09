@@ -212,9 +212,13 @@ export function createRenderer(canvas) {
     drawAim(px, py, player.aimAngle);
     const ch = world.character;
     const sprId = ch && ch.sprite;
-    const flipped = Math.cos(player.aimAngle) < 0;
     const drawnAsSprite = !!(sprId && Sprites.isReady() &&
-      Sprites.draw(ctx, sprId, px, py + SOLDIER.height / 2, flipped ? -1 : 1, SOLDIER.height));
+      Sprites.drawEntity(ctx, player, px, py, SOLDIER.height, {
+        dt,
+        flying: !!player.thrusting || !player.onGround,
+        firing: !!(world.weapons && world.weapons.cooldown > 0),
+        weapon: Weapons.currentWeapon(world),
+      }));
     if (!drawnAsSprite) Art.drawSoldier(ctx, {
       x: px,
       y: py,
