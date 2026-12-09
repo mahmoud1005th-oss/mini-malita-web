@@ -8,6 +8,7 @@ import * as Pickups from './pickups.js';
 import * as Bots from './bots.js';
 import * as fx from './fx.js';
 import * as Art from './art.js';
+import * as Sprites from './sprites.js';
 
 const SKY_TOP = '#141d2b';
 const SKY_BOTTOM = '#2b3a4d';
@@ -209,7 +210,12 @@ export function createRenderer(canvas) {
     }
 
     drawAim(px, py, player.aimAngle);
-    Art.drawSoldier(ctx, {
+    const ch = world.character;
+    const sprId = ch && ch.sprite;
+    const flipped = Math.cos(player.aimAngle) < 0;
+    const drawnAsSprite = !!(sprId && Sprites.isReady() &&
+      Sprites.draw(ctx, sprId, px, py + SOLDIER.height / 2, flipped ? -1 : 1, SOLDIER.height));
+    if (!drawnAsSprite) Art.drawSoldier(ctx, {
       x: px,
       y: py,
       angle: player.aimAngle,
