@@ -84,6 +84,7 @@ function focusOnScreen(alpha) {
 function step(dt) {
   const focus = focusOnScreen(1);
   const snap = input.sample(focus.x, focus.y);
+  world.input = snap;
 
   if (snap.aimActive) {
     player.aimAngle = snap.aimAngle;
@@ -117,7 +118,7 @@ function frame(nowMs) {
   const focus = focusOnScreen(alpha);
   updateCamera(cam, focus.px, focus.py, renderer.viewW / RENDER.zoom, renderer.viewH / RENDER.zoom);
 
-  renderer.draw({ player, solids: world.solids, cam }, alpha, frameTime);
+  renderer.draw({ player, solids: world.solids, cam, world }, alpha, frameTime);
 
   fpsAccum += frameTime;
   fpsFrames++;
