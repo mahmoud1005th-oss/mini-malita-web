@@ -70,10 +70,160 @@ export function draw(ctx, id, x, y, facing, height) {
   return true;
 }
 
-// Painted muzzle position in world px, for a character drawn at (x, y) with `height`.
-export function muzzle(id, x, y, facing, height) {
+
+
+
+// ---------------------------------------------------------------------------
+// Motion. A single still drawing carries believable movement only if the body
+// is animated around the feet: lean into the run, a bob timed to the stride,
+// a tilt while the jetpack holds you up, a kick back on every shot, a squash
+// on landing and a spin on death. All of it is transform-only, so the sprite
+// never leaves the hitbox the physics uses.
+// ---------------------------------------------------------------------------
+const GUN_LENGTH = 17; // world px from the hand to the muzzle
+const anim = new WeakMap();
+
+function stateOf(e) {
+  let s = anim.get(e);
+  if (!s) {
+    s = { phase: 0, recoil: 0, squash: 0, death: 0, prevVy: 0, wasGround: true };
+    anim.set(e, s);
+  }
+  return s;
+}
+
+function facingOf(e) {
+  return Math.cos(e.aimAngle || 0) < 0 ? -1 : 1;
+}
+
+// The hand of the drawing: the painted fist at the end of the extended arm,
+// pulled in a few pixels so the gun sits in the fist and not past it.
+export function hand(id, cx, feetY, facing, height) {
   const f = frame(id);
   if (!f) return null;
   const s = height / f.h;
-  return { x: x + (facing < 0 ? -1 : 1) * (f.tipX - f.w / 2) * s, y: y - (f.h - f.tipY) * s };
+  const hx = (f.tipX - 7 - f.w / 2) * s;
+  const hy = -(f.h - f.tipY) * s;
+  return { x: cx + (facing < 0 ? -hx : hx), y: feetY + hy };
+}
+
+// Where a bullet leaves the character: the tip of the gun drawn in the hand.
+export function muzzle(id, cx, feetY, facing, height, angle) {
+  const h = hand(id, cx, feetY, facing, height);
+  if (!h) return null;
+  return { x: h.x + Math.cos(angle) * GUN_LENGTH, y: h.y + Math.sin(angle) * GUN_LENGTH, hx: h.x, hy: h.y };
+}
+
+// For weapons.js: the muzzle of whatever entity is firing, sprite or drawn.
+export function muzzleOfEntity(e) {
+  if (!e || !e.sprite) return null;
+  const cx = e.x + (e.w || 28) / 2;
+  const feetY = e.y + (e.h || 48);
+  return muzzle(e.sprite, cx, feetY, facingOf(e), e.h || 48, e.aimAngle || 0);
+}
+
+// The gun itself, drawn as its own element so it can aim anywhere and is never
+// baked into the art. His doodle style: heavy dark outline, flat fills.
+export function drawGun(ctx, x, y, angle, weapon, recoil) {
+  const id = (weapon && weapon.id) || 'pistol';
+  const long = id === 'rifle' || id === 'sniper';
+  const body = (weapon && weapon.tint) || '#c9ccd1';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.translate(-recoil * 3, 0);
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = '#11151c';
+  ctx.fillStyle = body;
+  // barrel
+  ctx.beginPath();
+  ctx.rect(0, -2.1, long ? 15 : 10, 4.2);
+  ctx.fill();
+  ctx.stroke();
+  // body / slide
+  ctx.fillStyle = '#2b3038';
+  ctx.beginPath();
+  ctx.rect(-3.4, -3.4, 7.5, 7.6);
+  ctx.fill();
+  ctx.stroke();
+  // grip
+  ctx.beginPath();
+  ctx.rect(-3.6, 2.4, 4.4, 6.4);
+  ctx.fill();
+  ctx.stroke();
+  // muzzle flash on the shot
+  if (recoil > 0.55) {
+    const r = 3.2 + recoil * 3.4;
+    ctx.fillStyle = 'rgba(255, 236, 150, 0.95)';
+    ctx.beginPath();
+    ctx.moveTo(long ? 15 : 10, 0);
+    ctx.lineTo(long ? 21 : 16, -r);
+    ctx.lineTo(long ? 18 : 13, 0);
+    ctx.lineTo(long ? 21 : 16, r);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Draw a whole character: animated body plus the gun in its hand.
+// x,y are the hitbox top-left, exactly what the physics collides with.
+export function drawEntity(ctx, e, x, y, height, opts = {}) {
+  const id = e.sprite;
+  const f = id && frame(id);
+  if (!f || !ready) return false;
+  const dt = opts.dt || 1 / 60;
+  const st = stateOf(e);
+  const facing = facingOf(e);
+  const speed = Math.abs(e.vx || 0);
+  const onGround = !!e.onGround;
+  const flying = !!opts.flying;
+
+  // stride bob and lean
+  st.phase += (speed / 60) * dt * 9;
+  const moving = onGround && speed > 12;
+  const bob = moving ? Math.sin(st.phase) * 1.7 : 0;
+  const lean = moving ? Math.min(speed / 420, 1) * 0.16 : 0;
+  const tilt = flying ? Math.max(-0.22, Math.min(0.22, (e.vx || 0) / 900 + (e.vy || 0) / 2200)) : 0;
+
+  // recoil and landing squash
+  st.recoil = Math.max(0, st.recoil - dt * 7.5);
+  if (opts.firing && st.recoil < 0.25) st.recoil = 1;
+  if (!st.wasGround && onGround && st.prevVy > 260) st.squash = 1;
+  st.wasGround = onGround;
+  st.prevVy = e.vy || 0;
+  st.squash = Math.max(0, st.squash - dt * 6.5);
+
+  // death: tip over and fade, never teleport
+  if (e.dead || e.hp <= 0) st.death = Math.min(1, st.death + dt * 1.8);
+  else st.death = 0;
+
+  const cx = x + (e.w || 28) / 2;
+  const feetY = y + (e.h || height);
+  const s = height / f.h;
+  const w = f.w * s;
+  const h = f.h * s;
+
+  ctx.save();
+  ctx.translate(cx, feetY + bob);
+  if (facing < 0) ctx.scale(-1, 1);
+  ctx.rotate((lean + tilt) * -1);
+  if (st.death > 0) {
+    ctx.rotate(st.death * 1.35);
+    ctx.globalAlpha = 1 - st.death * 0.55;
+  }
+  ctx.scale(1 + st.squash * 0.13, 1 - st.squash * 0.17);
+  ctx.translate(-st.recoil * 1.6, 0);
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, f.x, f.y, f.w, f.h, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h));
+  ctx.imageSmoothingEnabled = prev;
+  ctx.restore();
+
+  // the gun, in the hand, aimed where he aims, on top of the body
+  const handPoint = hand(id, cx, feetY + bob, facing, height);
+  if (handPoint && opts.weapon) {
+    drawGun(ctx, handPoint.x, handPoint.y, e.aimAngle || 0, opts.weapon, st.recoil);
+  }
+  return true;
 }
