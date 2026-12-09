@@ -7,6 +7,7 @@ import * as Weapons from './weapons.js';
 import * as Pickups from './pickups.js';
 import * as Bots from './bots.js';
 import * as fx from './fx.js';
+import * as Art from './art.js';
 
 const SKY_TOP = '#141d2b';
 const SKY_BOTTOM = '#2b3a4d';
@@ -208,7 +209,18 @@ export function createRenderer(canvas) {
     }
 
     drawAim(px, py, player.aimAngle);
-    drawSoldier(px, py, player.facing, player.aimAngle, player.thrusting);
+    Art.drawSoldier(ctx, {
+      x: px,
+      y: py,
+      angle: player.aimAngle,
+      vx: player.vx,
+      vy: player.vy,
+      flying: !!player.thrusting || !player.onGround,
+      firing: !!(world.weapons && world.weapons.cooldown > 0),
+      weapon: Weapons.currentWeapon(world).name,
+      cfg: world.character && world.character.cfg,
+      isBot: false,
+    });
 
     ctx.restore();
   }
