@@ -66,12 +66,12 @@ export function cycleWeapon(world) {
 // CENTRE (physics and render agree on that), so the gun sits at chest height
 // and points along the aim. Bullets, the muzzle flash, the casings, the aim
 // lines and the drawn gun all read this, so they can never drift apart.
-export const MUZZLE_LENGTH = SOLDIER.width * 0.8;
+export const MUZZLE_LENGTH = 16; // his hands sit 6 to 16 px out from the centre
 
 export function muzzlePoint(entity) {
   const angle = entity.aimAngle || 0;
   const cx = entity.x;
-  const cy = entity.y - SOLDIER.height * 0.14; // chest, just above the centre
+  const cy = entity.y + 3; // his art holds the gun at belly height
   return {
     x: cx + Math.cos(angle) * MUZZLE_LENGTH,
     y: cy + Math.sin(angle) * MUZZLE_LENGTH,
