@@ -18,6 +18,7 @@ import * as Weapons from './weapons.js';
 import { cycleWeapon } from './weapons.js';
 import * as Pickups from './pickups.js';
 import * as Art from './art.js';
+import * as Sprites from './sprites.js';
 import * as Bots from './bots.js';
 import * as Network from './network.js';
 
@@ -57,7 +58,12 @@ const world = {
 };
 
 Weapons.init(world);
-world.character = Art.CHARACTERS[0]; // his ten named presets, in his order
+// Roster: his ten named presets first, then the characters cut from his art
+// sheets. Both live in one list so either answer to replace-or-add works.
+Sprites.load();
+const ROSTER = [...Art.CHARACTERS, ...Sprites.SPRITE_CHARS];
+world.roster = ROSTER;
+world.character = ROSTER[0];
 Pickups.init(world);
 Bots.init(world);
 Network.init(world);
@@ -82,8 +88,8 @@ const charButton = document.getElementById('btn-char');
 if (charButton) {
   charButton.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
-    const i = Art.CHARACTERS.indexOf(world.character);
-    world.character = Art.CHARACTERS[(i + 1) % Art.CHARACTERS.length];
+    const i = ROSTER.indexOf(world.character);
+    world.character = ROSTER[(i + 1) % ROSTER.length];
     fx.feed(world, world.character.name, 'info');
   });
 }
