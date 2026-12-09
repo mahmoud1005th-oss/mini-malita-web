@@ -122,10 +122,12 @@ function step(dt) {
 
   if (snap.aimActive) {
     player.aimAngle = snap.aimAngle;
+    // while aiming the body follows the gun, not the last step
+    player.facing = Math.cos(snap.aimAngle) >= 0 ? 1 : -1;
   } else {
     player.aimAngle = player.facing > 0 ? 0 : Math.PI;
+    if (snap.moveX !== 0) player.facing = snap.moveX > 0 ? 1 : -1;
   }
-  if (snap.moveX !== 0) player.facing = snap.moveX > 0 ? 1 : -1;
 
   snap.grenade = grenadeQueued;
   grenadeQueued = false;
