@@ -17,6 +17,7 @@ import * as audio from './audio.js';
 import * as Weapons from './weapons.js';
 import { cycleWeapon } from './weapons.js';
 import * as Pickups from './pickups.js';
+import * as Art from './art.js';
 import * as Bots from './bots.js';
 import * as Network from './network.js';
 
@@ -56,6 +57,7 @@ const world = {
 };
 
 Weapons.init(world);
+world.character = Art.CHARACTERS[0]; // his ten named presets, in his order
 Pickups.init(world);
 Bots.init(world);
 Network.init(world);
@@ -75,6 +77,15 @@ if (grenadeButton) {
   const release = () => grenadeButton.classList.remove('active');
   grenadeButton.addEventListener('pointerup', release);
   grenadeButton.addEventListener('pointercancel', release);
+}
+const charButton = document.getElementById('btn-char');
+if (charButton) {
+  charButton.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    const i = Art.CHARACTERS.indexOf(world.character);
+    world.character = Art.CHARACTERS[(i + 1) % Art.CHARACTERS.length];
+    fx.feed(world, world.character.name, 'info');
+  });
 }
 const weaponButton = document.getElementById('btn-weapon');
 if (weaponButton) {
