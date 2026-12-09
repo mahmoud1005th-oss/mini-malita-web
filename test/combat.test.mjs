@@ -190,6 +190,29 @@ check('walking over a crate gives that weapon and the crate respawns', () => {
   ok(crate.active === true, 'crate should come back after 12 s');
 });
 
+check('bullets leave the gun at chest height, not from the feet', () => {
+  const world = makeWorld();
+  const p = world.player;
+  p.aimAngle = 0;
+  p.x = 500;
+  p.y = 900; // centre of the soldier; feet are at 924
+  world.input.firing = true;
+  Weapons.update(world, PHYS.step);
+  const b = world.weapons.bullets[0];
+  ok(!!b, 'no bullet');
+  ok(b.y < p.y, `bullet y ${b.y.toFixed(1)} should be above the centre ${p.y}`);
+  ok(b.y > p.y - 20, `bullet y ${b.y.toFixed(1)} should still be on the body`);
+  ok(b.x > p.x + 10, `bullet x ${b.x.toFixed(1)} should start out past the body`);
+});
+
+check('the muzzle point is the same one the gun is drawn from', () => {
+  const m = Weapons.muzzlePoint({ x: 500, y: 900, aimAngle: 0 });
+  ok(Math.abs(m.x - (500 + Weapons.MUZZLE_LENGTH)) < 0.001, `muzzle x ${m.x}`);
+  ok(m.y < 900 && m.y > 900 - 12, `muzzle y ${m.y} should sit at chest height`);
+  const down = Weapons.muzzlePoint({ x: 500, y: 900, aimAngle: Math.PI / 2 });
+  ok(down.y > m.y, 'aiming down must move the muzzle down');
+});
+
 const failed = results.filter((r) => r[0] === 'FAIL');
 for (const [s, n, d] of results) console.log(`${s}  ${n}${d ? ` - ${d}` : ''}`);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
