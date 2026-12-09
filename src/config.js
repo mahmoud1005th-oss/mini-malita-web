@@ -6,6 +6,23 @@
 // feel stays the same at any soldier size. Unitless values (friction,
 // multipliers, seconds) are never scaled.
 
+// His rules, stated by him, in one place so a later module cannot quietly
+// overwrite one of them. Each is applied where the comment names.
+export const RULES = {
+  hitsToDie: 3, // every normal weapon does 34: 34 x 3 = 102
+  normalDamage: 34,
+  oneShotWeapons: ['sniper'], // melee and explosions one-shot too (see weapons.js)
+  explosionDamage: 150, // no falloff: a grenade inside its radius kills
+  fastInterval: 0.12, // every weapon is fast ...
+  desertEagleInterval: 0.5, // ... except the Desert Eagle, at 500 ms
+  infiniteFuel: true, // jetpack never runs dry
+  infiniteAmmo: true, // no reload, no magazine
+  infiniteGrenades: true,
+  healthPackBelow: 0.5, // a health pack is only picked up under 50%
+  respawnSeconds: 5,
+  shieldSeconds: 3, // protection after a respawn
+};
+
 export const SOLDIER = { width: 28, height: 48 };
 
 // height / 48 - the tuning reference height
@@ -52,7 +69,7 @@ export const PHYS = {
 };
 
 export const RENDER = {
-  zoom: 1,
+  zoom: 1.5, // the soldier is ~7% of the screen height, the Mini Militia framing
   aimLines: 3, // three short lines from the muzzle; the laser is the optional setting
   aimLineLength: 30,
   aimLineGap: 9,
