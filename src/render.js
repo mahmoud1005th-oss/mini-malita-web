@@ -17,6 +17,8 @@ const ROCK_TOP = '#55677d';
 const ROCK_SHADE = '#2a3543';
 const BODY = '#1dd1a1';
 const BODY_DARK = '#12a37c';
+const GUN = '#9aa7b8';
+const GUN_DARK = '#5c6878';
 const VISOR = '#ffd166';
 const AIM = 'rgba(255, 91, 91, 0.55)';
 
@@ -94,11 +96,25 @@ export function createRenderer(canvas) {
     ctx.fillStyle = BODY;
     ctx.fillRect(left + 3, top + 14, w - 6, h - 24);
 
-    // head + visor
+    // head + visor: the visor looks where the gun points
+    const aim = aimAngle || 0;
+    const ax = Math.cos(aim);
+    const ay = Math.sin(aim);
     ctx.fillStyle = BODY;
     ctx.fillRect(left + 6, top, w - 12, 15);
     ctx.fillStyle = VISOR;
-    ctx.fillRect(facing > 0 ? left + w - 12 : left + 6, top + 4, 6, 5);
+    ctx.fillRect(left + w / 2 + ax * 6 - 3, top + 4 + ay * 4, 6, 5);
+
+    // the gun itself, drawn from the shoulder out to the muzzle point
+    const m = Weapons.muzzlePoint({ x, y, aimAngle: aim });
+    ctx.save();
+    ctx.translate(m.cx + ax * 6, m.cy + ay * 6);
+    ctx.rotate(aim);
+    ctx.fillStyle = GUN;
+    ctx.fillRect(0, -2.5, Weapons.MUZZLE_LENGTH - 6, 5);
+    ctx.fillStyle = GUN_DARK;
+    ctx.fillRect(Weapons.MUZZLE_LENGTH - 12, -2.5, 4, 5);
+    ctx.restore();
 
     // boots glow while the jetpack fires (smoke comes out of the feet)
     if (thrusting) {
@@ -108,8 +124,9 @@ export function createRenderer(canvas) {
   }
 
   function drawAim(x, y, angle) {
-    const muzzleX = x + Math.cos(angle) * (SOLDIER.width * 0.6);
-    const muzzleY = y + Math.sin(angle) * (SOLDIER.width * 0.6);
+    const m = Weapons.muzzlePoint({ x, y, aimAngle: angle });
+    const muzzleX = m.x;
+    const muzzleY = m.y;
     ctx.strokeStyle = AIM;
     ctx.lineWidth = 2;
     for (let i = 0; i < RENDER.aimLines; i++) {
