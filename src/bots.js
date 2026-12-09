@@ -9,6 +9,7 @@ import { SOLDIER } from './config.js';
 import { createSoldier, stepSoldier } from './physics.js';
 import { lineBlocked } from './collision.js';
 import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js';
+import * as Art from './art.js';
 
 // Spawn points in the stage-1 test arena; maps.js will supply these per map.
 const SPAWNS = [
@@ -124,22 +125,18 @@ export function draw(ctx, world) {
       ctx.fill();
     }
 
-    ctx.fillStyle = '#e05a5a';
-    ctx.fillRect(left + 3, top + 14, SOLDIER.width - 6, SOLDIER.height - 24);
-    ctx.fillRect(left + 6, top, SOLDIER.width - 12, 15);
-    // visor and gun both look along the aim, never along the last step
-    const aim = bot.aimAngle || 0;
-    const ax = Math.cos(aim);
-    const ay = Math.sin(aim);
-    ctx.fillStyle = '#2a2a2a';
-    ctx.fillRect(left + SOLDIER.width / 2 + ax * 6 - 3, top + 4 + ay * 4, 6, 5);
-    const m = muzzlePoint(bot);
-    ctx.save();
-    ctx.translate(m.cx + ax * 6, m.cy + ay * 6);
-    ctx.rotate(aim);
-    ctx.fillStyle = '#8b98a8';
-    ctx.fillRect(0, -2, 16, 4);
-    ctx.restore();
+    Art.drawSoldier(ctx, {
+      x: left + SOLDIER.width / 2,
+      y: top + SOLDIER.height / 2,
+      angle: bot.aimAngle || 0,
+      vx: bot.vx,
+      vy: bot.vy,
+      flying: !!bot.thrusting || !bot.onGround,
+      firing: false,
+      weapon: (bot.weapon && bot.weapon.name) || 'M4A1',
+      cfg: null,
+      isBot: true,
+    });
 
     // health pip above the head
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
