@@ -127,6 +127,21 @@ export function draw(ctx, world) {
       ctx.fill();
     }
 
+    // His sheets hold one pose per character, so a bot drawn from a sheet is a
+    // still picture unless the draw adds the motion. It bobs on the footfall,
+    // leans into the direction of travel and squashes slightly on the stride,
+    // all pivoted on his feet so he stays planted on the surface.
+    const bspd = Math.abs(bot.vx);
+    const bphase = (Date.now() / 1000) * Math.min(3.1, 0.9 + bspd / 200) * Math.PI * 2;
+    const bhop = (!bot.thrusting && bot.onGround) ? Math.abs(Math.sin(bphase)) * Math.min(2.2, bspd / 180) : 0;
+    const pivotX = left + SOLDIER.width / 2;
+    const pivotY = top + SOLDIER.height;
+    const squash = 1 - Math.min(0.05, bspd / 8000) * Math.abs(Math.cos(bphase));
+    ctx.save();
+    ctx.translate(pivotX, pivotY - bhop);
+    ctx.rotate(Math.max(-0.09, Math.min(0.09, bot.vx / 4200)));
+    ctx.scale(1, squash);
+    ctx.translate(-pivotX, -pivotY);
     const botSprite = !!(bot.sprite && Sprites.isReady() &&
       Sprites.drawEntity(ctx, bot, left, top, SOLDIER.height, {
         dt: world.stepDt || 1 / 60,
@@ -134,6 +149,7 @@ export function draw(ctx, world) {
         firing: bot.fireTimer > (bot.weapon ? bot.weapon.fireInterval : 0) * 2,
         weapon: bot.weapon,
       }));
+    ctx.restore();
     if (!botSprite) {
       const ART_FEET = 25;
       const ART_TOP = -34;
