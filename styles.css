@@ -84,8 +84,9 @@ body {
 }
 
 #debug-text {
+  /* The match timer owns the top centre; this readout sits at the bottom. */
   position: fixed;
-  top: calc(10px + env(safe-area-inset-top));
+  bottom: calc(104px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   color: rgba(255, 255, 255, 0.35);
