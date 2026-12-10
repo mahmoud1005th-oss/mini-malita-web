@@ -271,6 +271,8 @@ export function drawSoldier(ctx, o) {
   const cfg = o.cfg || DEFAULT_CFG;
   const args = [ctx, o.x, o.y, o.scale || 1, o.angle || 0, o.vx || 0, o.vy || 0,
     !!o.flying, !!o.firing, o.weapon || 'M4A1', cfg, !!o.isBot];
-  drawSoldierBase(...args);
+  // drawSoldierHD draws the base itself and then the face overlay, so calling
+  // the base here as well drew every soldier twice, which doubled the outline
+  // weight.
   drawSoldierHD(...args);
 }
