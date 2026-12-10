@@ -30,6 +30,9 @@ export function createRenderer(canvas) {
   let viewW = canvas.clientWidth || 800;
   let viewH = canvas.clientHeight || 450;
   let sky = null;
+  let wallColor = null;
+  let wallTop = null;
+  let wallShade = null;
   const puffs = [];
 
   function resize() {
@@ -125,12 +128,19 @@ export function createRenderer(canvas) {
     }
   }
 
+  function mixHex(a, b, t) {
+    const pa = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16));
+    const pb = [1, 3, 5].map((i) => parseInt(b.substr(i, 2), 16));
+    const out = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+    return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
   function drawPlatform(p) {
-    ctx.fillStyle = ROCK;
+    ctx.fillStyle = wallColor || ROCK;
     ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = ROCK_SHADE;
+    ctx.fillStyle = wallShade || ROCK_SHADE;
     ctx.fillRect(p.x, p.y + Math.min(6, p.h), p.w, Math.max(0, p.h - 6));
-    ctx.fillStyle = ROCK_TOP;
+    ctx.fillStyle = wallTop || ROCK_TOP;
     ctx.fillRect(p.x, p.y, p.w, Math.min(4, p.h));
   }
 
@@ -211,9 +221,24 @@ export function createRenderer(canvas) {
     const py = player.prevY + (player.y - player.prevY) * alpha;
     const zoom = RENDER.zoom;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = sky || SKY_BOTTOM;
-    ctx.fillRect(0, 0, viewW, viewH);
+    // His map brings its own palette. When it does, the sky and the platforms
+    // use his colours; when it does not, ours stay.
+    const mapStyle = world && world.map ? world.map : null;
+    if (mapStyle && mapStyle.bgTop) {
+      const g = ctx.createLinearGradient(0, 0, 0, viewH);
+      g.addColorStop(0, mapStyle.bgTop);
+      g.addColorStop(1, mapStyle.bgBottom || mapStyle.bgTop);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, viewW, viewH);
+    } else {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = sky || SKY_BOTTOM;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    wallColor = mapStyle && mapStyle.wallColor ? mapStyle.wallColor : null;
+    wallTop = wallColor ? mixHex(wallColor, '#ffffff', 0.22) : null;
+    wallShade = wallColor ? mixHex(wallColor, '#000000', 0.25) : null;
 
     ctx.save();
     ctx.translate(viewW / 2, viewH / 2);
