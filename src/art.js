@@ -47,16 +47,28 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
     // it stops when he stops.
     const spd = Math.abs(vx);
     const onFoot = !isFlying && Math.abs(vy) < 90;
-    const amp = onFoot ? Math.min(0.62, 0.14 + spd / 800) : 0;
+    const amp = onFoot ? Math.min(0.85, 0.18 + spd / 700) : 0;
     const cadence = Math.min(3.1, 0.9 + spd / 200);
     const phase = (Date.now() / 1000) * cadence * Math.PI * 2;
     const swing = Math.sin(phase) * amp;
-    const bob = onFoot ? Math.abs(Math.sin(phase)) * 1.8 * (amp / 0.62) : 0;
+    const bob = onFoot ? Math.abs(Math.sin(phase)) * 2.6 * (amp / 0.85) : 0;
 
-    targetCtx.strokeStyle = isBot ? "#2c3e50" : cfg.pantsColor;
+    // At phone size a 9 px leg on his dark floor disappears, so the legs are
+    // lifted a shade off his trouser colour and the boots get a lighter top
+    // edge. Without that the stride is invisible below about 12% of the screen.
+    const lift = (hex, amt) => {
+      const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+      if (!m) return '#8d99ae';
+      const n = parseInt(m[1], 16);
+      const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * amt));
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    };
+    const legColor = isBot ? "#7f8fa6" : lift(cfg.pantsColor, 0.34);
+    const bootColor = isBot ? "#111" : cfg.bootsColor;
+    targetCtx.strokeStyle = legColor;
     targetCtx.lineWidth = 5.5;
     targetCtx.lineCap = "round";
-    targetCtx.fillStyle = isBot ? "#111" : cfg.bootsColor;
+    targetCtx.fillStyle = bootColor;
 
     const drawLeg = (hipX, a, flex) => {
       const kx = hipX + Math.sin(a) * 6.4 - flex * 2.4;
@@ -70,6 +82,10 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
       targetCtx.lineTo(ax, ay);
       targetCtx.stroke();
       targetCtx.fillRect(ax - 4.5, ay - 2.6, 9, 5.6);
+      // lighter top edge on the boot so the foot reads against the floor
+      targetCtx.fillStyle = isBot ? "#57606f" : lift(bootColor, 0.45);
+      targetCtx.fillRect(ax - 4.5, ay - 2.6, 9, 1.4);
+      targetCtx.fillStyle = bootColor;
     };
 
     if (isFlying) {
