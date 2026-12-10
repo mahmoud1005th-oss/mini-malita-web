@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0f1620" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Mini Malita - المرحلة 1</title>
+<link rel="stylesheet" href="styles.css?v=10" />
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD: the real Mini Militia layout. Health and armour top left with the kill
+     feed under them, the match timer top centre, weapon, ammo and grenades top
+     right. Positioned with absolute left/right so the page's rtl direction
+     cannot move them. -->
+<div id="hud">
+  <div class="hud-tl">
+    <div class="vitals">
+      <div class="vbar"><div id="hp-fill" class="vfill hp"></div></div>
+      <div class="vbar"><div id="armour-fill" class="vfill armour"></div></div>
+      <div class="vbar thin"><div id="fuel-fill" class="vfill fuel"></div></div>
+    </div>
+    <div id="kill-feed"></div>
+  </div>
+  <div class="hud-tc">
+    <div id="timer-label">15:00</div>
+    <div id="status-text"></div>
+  </div>
+  <div class="hud-tr">
+    <div id="weapon-label">Pistol</div>
+    <div class="ammo-row">
+      <span id="ammo-label">&#8734;</span>
+      <span class="grenade-icon">&#10022;</span>
+      <span id="grenade-label">&#8734;</span>
+    </div>
+  </div>
+</div>
+
+<div id="banner"></div>
+
+<div id="debug-text" dir="ltr"></div>
+<div id="net-chip" hidden></div>
+
+<!-- أذرع التحكم باللمس -->
+<div class="controls">
+  <div class="joy-zone" id="joy-move"><div class="joy-stick" id="stick-move"></div></div>
+  <div class="right-side">
+    <div class="button-row">
+      <button id="btn-char" type="button">شخصية</button>
+      <button id="btn-grenade" type="button">قنبلة</button>
+      <button id="btn-weapon" type="button">سلاح</button>
+    </div>
+    <button id="btn-jetpack" type="button">طيران</button>
+    <div class="joy-zone" id="joy-aim"><div class="joy-stick" id="stick-aim"></div></div>
+  </div>
+</div>
+
+<!-- تلميح الاتجاه في الوضع الطولي -->
+<div id="rotate-hint">لف الموبايل بالعرض<br /><span>Rotate your phone to landscape</span></div>
+
+<script type="module" src="src/main.js?v=10"></script>
+</body>
+</html>
