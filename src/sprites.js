@@ -32,10 +32,42 @@ export const FRAMES = [
 let img = null;
 let ready = false;
 
+// Transparent rows at the bottom of each cell. The cut-out sheets carry a few,
+// left over from removing the baked ground shadow, and they make the soldier
+// float a couple of centimetres above whatever he stands on. Measured once, at
+// load, then used to push the sprite down so his feet meet the surface.
+const padBottom = new Map();
+
+function measurePadding() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    for (const f of FRAMES) {
+      const d = g.getImageData(f.x, f.y, f.w, f.h).data;
+      let last = -1;
+      for (let y = f.h - 1; y >= 0 && last < 0; y--) {
+        for (let x = 0; x < f.w; x++) {
+          if (d[(y * f.w + x) * 4 + 3] > 8) { last = y; break; }
+        }
+      }
+      padBottom.set(f.id, last >= 0 ? f.h - 1 - last : 0);
+    }
+  } catch (err) {
+    // No DOM, no canvas, or a tainted sheet: fall back to no padding rather
+    // than break the draw.
+  }
+}
+
 export function load() {
   if (img) return;
   img = new Image();
-  img.onload = () => { ready = true; };
+  img.onload = () => {
+    measurePadding();
+    ready = true;
+  };
   img.src = ATLAS;
 }
 
@@ -64,7 +96,11 @@ export function draw(ctx, id, x, y, facing, height) {
   ctx.imageSmoothingEnabled = false;
   const w = f.w * s;
   const h = f.h * s;
-  ctx.drawImage(img, f.x, f.y, f.w, f.h, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h));
+  const feetPad = (padBottom.get(id) || 0) * s;
+  ctx.drawImage(
+    img, f.x, f.y, f.w, f.h,
+    Math.round(-w / 2), Math.round(-h + feetPad), Math.round(w), Math.round(h),
+  );
   ctx.imageSmoothingEnabled = prev;
   ctx.restore();
   return true;
@@ -216,7 +252,11 @@ export function drawEntity(ctx, e, x, y, height, opts = {}) {
   ctx.translate(-st.recoil * 1.6, 0);
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, f.x, f.y, f.w, f.h, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h));
+  const feetPad = (padBottom.get(id) || 0) * s;
+  ctx.drawImage(
+    img, f.x, f.y, f.w, f.h,
+    Math.round(-w / 2), Math.round(-h + feetPad), Math.round(w), Math.round(h),
+  );
   ctx.imageSmoothingEnabled = prev;
   ctx.restore();
 
