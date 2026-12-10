@@ -40,19 +40,46 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
     targetCtx.translate(cx, cy);
     targetCtx.scale(scale, scale);
 
-    const walkOffset = (Math.abs(vx) > 0.5 && Math.abs(vy) < 0.5) ? Math.sin(Date.now() * 0.015) * 6 : 2;
+    // Walk cycle. His sheets hold one pose per character, so the motion has to
+    // come from the rig: each leg swings from the hip with a knee, the boot
+    // follows the ankle, and the body bobs on the footfall. The phase advances
+    // with speed, so the feet keep pace with the ground instead of skating, and
+    // it stops when he stops.
+    const spd = Math.abs(vx);
+    const onFoot = !isFlying && Math.abs(vy) < 90;
+    const amp = onFoot ? Math.min(0.62, 0.14 + spd / 800) : 0;
+    const cadence = Math.min(3.1, 0.9 + spd / 200);
+    const phase = (Date.now() / 1000) * cadence * Math.PI * 2;
+    const swing = Math.sin(phase) * amp;
+    const bob = onFoot ? Math.abs(Math.sin(phase)) * 1.8 * (amp / 0.62) : 0;
+
     targetCtx.strokeStyle = isBot ? "#2c3e50" : cfg.pantsColor;
     targetCtx.lineWidth = 5.5;
     targetCtx.lineCap = "round";
-
-    targetCtx.beginPath();
-    targetCtx.moveTo(-4, 10); targetCtx.lineTo(-6 - walkOffset, 22);
-    targetCtx.moveTo(4, 10); targetCtx.lineTo(6 + walkOffset, 22);
-    targetCtx.stroke();
-
     targetCtx.fillStyle = isBot ? "#111" : cfg.bootsColor;
-    targetCtx.fillRect(-11 - walkOffset, 19, 9, 6);
-    targetCtx.fillRect(2 + walkOffset, 19, 9, 6);
+
+    const drawLeg = (hipX, a, flex) => {
+      const kx = hipX + Math.sin(a) * 6.4 - flex * 2.4;
+      const ky = 10 + Math.cos(a) * 6.4;
+      const sa = a - flex * 0.55;
+      const ax = kx + Math.sin(sa) * 5.4;
+      const ay = ky + Math.cos(sa) * 5.4;
+      targetCtx.beginPath();
+      targetCtx.moveTo(hipX, 10);
+      targetCtx.lineTo(kx, ky);
+      targetCtx.lineTo(ax, ay);
+      targetCtx.stroke();
+      targetCtx.fillRect(ax - 4.5, ay - 2.6, 9, 5.6);
+    };
+
+    if (isFlying) {
+      // Tucked back under him while the jetpack holds him up.
+      drawLeg(-3.5, 0.6, 0.55);
+      drawLeg(3.5, 0.28, 0.75);
+    } else {
+      drawLeg(-3.5, swing, Math.max(0, -Math.sin(phase)) * 0.8);
+      drawLeg(3.5, -swing, Math.max(0, Math.sin(phase)) * 0.8);
+    }
 
     // His ruling: no pack on the back. The flame comes from under the leg, and
     // that is what lifts him, so nothing is drawn on his back at all.
@@ -71,6 +98,12 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
         targetCtx.closePath();
         targetCtx.fill();
     }
+
+    // Everything above the hips rides the bob, and a firing soldier kicks back
+    // against his own aim.
+    const recoil = isFiring ? (facingLeft ? 1.8 : -1.8) : 0;
+    targetCtx.save();
+    targetCtx.translate(recoil, -bob);
 
     targetCtx.fillStyle = isBot ? "#ecf0f1" : cfg.undershirtColor;
     targetCtx.strokeStyle = "#1e272e";
@@ -200,6 +233,7 @@ targetCtx.arc(6, 3, 3.8, 0, Math.PI * 2);
 targetCtx.arc(16, 3, 3.8, 0, Math.PI * 2);
 targetCtx.fill();
 targetCtx.stroke();
+targetCtx.restore();
 targetCtx.restore();
 targetCtx.restore();
 }
