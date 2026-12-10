@@ -1,7 +1,7 @@
 // Headless checks for the stage-1 physics. Run: npm test
 // These run the real modules in Node, no browser needed.
 
-import { PHYS, SOLDIER, WORLD } from '../src/config.js';
+import { PHYS, RULES, SOLDIER, WORLD } from '../src/config.js';
 import { createSoldier, stepSoldier } from '../src/physics.js';
 import { createCamera, updateCamera } from '../src/camera.js';
 import { createFixedLoop } from '../src/loop.js';
@@ -39,7 +39,7 @@ check('physics constants match the tuned spec (48 px soldier)', () => {
     maxRise: 900,
     takeoffPulseMin: 610,
     takeoffPulseMax: 1150,
-    walk: 290,
+    walk: 420,
     groundAccel: 1900,
     terminalFall: 1300,
     lethalFall: 2000,
@@ -94,7 +94,15 @@ check('4 s of frames at 30 fps, 60 fps and 144 fps agree', () => {
 });
 
 // ------------------------------------------------------------------- fuel
-check('a full tank gives 5.0 s of thrust in the air', () => {
+// His rule is unlimited fuel, so the tank is held full and the drain path is
+// dormant. These checks switch the rule off to keep the drain logic honest.
+function withDrain(fn) {
+  const was = RULES.infiniteFuel;
+  RULES.infiniteFuel = false;
+  try { fn(); } finally { RULES.infiniteFuel = was; }
+}
+
+check('a full tank gives 5.0 s of thrust in the air', () => withDrain(() => {
   const e = createSoldier(400, 100);
   e.onGround = false;
   let t = 0;
@@ -104,9 +112,16 @@ check('a full tank gives 5.0 s of thrust in the air', () => {
     if (e.fuel <= 0) break;
   }
   near(t, 5.0, 0.02, 'thrust time');
+}));
+
+check('unlimited fuel keeps the tank full through sustained thrust', () => {
+  const e = createSoldier(200, 400);
+  for (let i = 0; i < 600; i++) stepSoldier(e, { ...NO_INPUT, thrust: 1 }, FLOOR, PHYS.step);
+  near(e.fuel, 1, 1e-12, 'fuel with unlimited fuel');
+  ok(e.vy < 0 || e.y < 400, 'still climbing after 10 s of thrust');
 });
 
-check('fuel refills in 6 s on the ground, at the air rate while airborne', () => {
+check('fuel refills in 6 s on the ground, at the air rate while airborne', () => withDrain(() => {
   const ground = createSoldier(400, GROUND_Y);
   ground.fuel = 0;
   let tGround = 0;
@@ -124,14 +139,14 @@ check('fuel refills in 6 s on the ground, at the air rate while airborne', () =>
   for (let i = 0; i < 30; i++) stepSoldier(air, NO_INPUT, FLOOR, PHYS.step);
   near(air.fuel - before, 0.5 / 12, 0.005, 'air refill over 0.5 s');
   ok(!air.onGround, 'should still be airborne for the air-rate check');
-});
+}));
 
-check('fuel never refills while the jetpack button is held', () => {
+check('fuel never refills while the jetpack button is held', () => withDrain(() => {
   const e = createSoldier(400, 100);
   e.fuel = 0;
   for (let i = 0; i < 120; i++) stepSoldier(e, { ...NO_INPUT, thrust: 1 }, [], PHYS.step);
   near(e.fuel, 0, 1e-12, 'fuel with empty tank and button held');
-});
+}));
 
 // ------------------------------------------------------------- takeoff pulse
 check('takeoff pulse runs from 610 px/s to 1150 px/s', () => {
@@ -159,10 +174,10 @@ check('upward speed is capped at 900 px/s', () => {
 });
 
 // --------------------------------------------------------------- movement
-check('walk speed tops out at 290 px/s', () => {
+check('walk speed tops out at 420 px/s', () => {
   const e = createSoldier(100, GROUND_Y);
   for (let i = 0; i < 120; i++) stepSoldier(e, { ...NO_INPUT, moveX: 1 }, FLOOR, PHYS.step);
-  near(e.vx, 290, 1e-9, 'walk');
+  near(e.vx, 420, 1e-9, 'walk');
 });
 
 check('terminal fall speed is 1300 px/s', () => {
@@ -182,12 +197,12 @@ check('soldier walks across two touching platforms without sticking', () => {
     { x: 700, y: 900, w: 400, h: 25 },
   ];
   const e = createSoldier(700 - SOLDIER.width / 2, 900 - SOLDIER.height);
-  for (let i = 0; i < 90; i++) stepSoldier(e, { ...NO_INPUT, moveX: 1 }, solids, PHYS.step);
+  for (let i = 0; i < 45; i++) stepSoldier(e, { ...NO_INPUT, moveX: 1 }, solids, PHYS.step);
   ok(e.x > 850, `stuck at x=${e.x}, expected to cross the seam at x=700`);
   ok(e.onGround, 'should still be standing on the platforms');
 
   const back = createSoldier(700 - SOLDIER.width / 2, 900 - SOLDIER.height);
-  for (let i = 0; i < 90; i++) stepSoldier(back, { ...NO_INPUT, moveX: -1 }, solids, PHYS.step);
+  for (let i = 0; i < 45; i++) stepSoldier(back, { ...NO_INPUT, moveX: -1 }, solids, PHYS.step);
   ok(back.x < 560, `stuck going left at x=${back.x}`);
 });
 
