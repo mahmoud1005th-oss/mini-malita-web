@@ -54,22 +54,21 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
     targetCtx.fillRect(-11 - walkOffset, 19, 9, 6);
     targetCtx.fillRect(2 + walkOffset, 19, 9, 6);
 
-    const packX = facingLeft ? 8 : -16;
-    targetCtx.fillStyle = "#7f8c8d";
-    targetCtx.strokeStyle = "#1e272e";
-    targetCtx.lineWidth = 1.8;
-    targetCtx.beginPath();
-    targetCtx.roundRect(packX, -8, 8, 20, 3);
-    targetCtx.fill();
-    targetCtx.stroke();
-
+    // His ruling: no pack on the back. The flame comes from under the leg, and
+    // that is what lifts him, so nothing is drawn on his back at all.
     if (isFlying) {
-        const flameLen = 14 + Math.random() * 10;
-        targetCtx.fillStyle = "#f1c40f";
+        const legX = facingLeft ? 5 : -9; // under the trailing leg
+        const flameLen = 12 + Math.random() * 9;
+        const grad = targetCtx.createLinearGradient(legX, 18, legX, 18 + flameLen);
+        grad.addColorStop(0, 'rgba(255, 252, 235, 0.95)');
+        grad.addColorStop(0.4, 'rgba(255, 214, 120, 0.75)');
+        grad.addColorStop(1, 'rgba(190, 205, 235, 0)');
+        targetCtx.fillStyle = grad;
         targetCtx.beginPath();
-        targetCtx.moveTo(packX + 1, 12);
-        targetCtx.lineTo(packX + 4, 12 + flameLen);
-        targetCtx.lineTo(packX + 7, 12);
+        targetCtx.moveTo(legX, 18);
+        targetCtx.lineTo(legX + 3, 18 + flameLen);
+        targetCtx.lineTo(legX + 6, 18);
+        targetCtx.closePath();
         targetCtx.fill();
     }
 
