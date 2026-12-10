@@ -13,21 +13,34 @@
 
 <canvas id="gameCanvas"></canvas>
 
-<!-- شريط المعلومات العلوي -->
+<!-- HUD: the real Mini Militia layout. Health and armour top left with the kill
+     feed under them, the match timer top centre, weapon, ammo and grenades top
+     right. Positioned with absolute left/right so the page's rtl direction
+     cannot move them. -->
 <div id="hud">
-  <div class="hud-left">
-    <div class="label">الصحة (HP)</div>
-    <div class="bar-box"><div id="hp-fill" class="bar-fill"></div></div>
-    <div class="label">وقود الطيران (Jetpack)</div>
-    <div class="bar-box"><div id="fuel-fill" class="bar-fill"></div></div>
+  <div class="hud-tl">
+    <div class="vitals">
+      <div class="vbar"><div id="hp-fill" class="vfill hp"></div></div>
+      <div class="vbar"><div id="armour-fill" class="vfill armour"></div></div>
+      <div class="vbar thin"><div id="fuel-fill" class="vfill fuel"></div></div>
+    </div>
+    <div id="kill-feed"></div>
   </div>
-  <div class="hud-right">
-    <div id="status-text">مرحلة 2: أسلحة وقتال</div>
+  <div class="hud-tc">
+    <div id="timer-label">15:00</div>
+    <div id="status-text"></div>
+  </div>
+  <div class="hud-tr">
     <div id="weapon-label">Pistol</div>
-    <div id="score-label">K 0  D 0</div>
+    <div class="ammo-row">
+      <span id="ammo-label">&#8734;</span>
+      <span class="grenade-icon">&#10022;</span>
+      <span id="grenade-label">&#8734;</span>
+    </div>
   </div>
-  <div id="kill-feed"></div>
 </div>
+
+<div id="banner"></div>
 
 <div id="debug-text" dir="ltr"></div>
 
