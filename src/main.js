@@ -160,6 +160,8 @@ function step(dt) {
   if (player.guard > 0) player.guard = Math.max(0, player.guard - dt);
 
   world.time += dt;
+  // The match clock runs whether or not the player is waiting to respawn.
+  if (world.matchTimer > 0) world.matchTimer = Math.max(0, world.matchTimer - dt);
   Weapons.update(world, dt);
   Pickups.update(world, dt);
   Bots.update(world, dt);
@@ -175,7 +177,6 @@ function step(dt) {
       fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
     } else {
       world.respawnTimer -= dt;
-      if (world.matchTimer > 0) world.matchTimer = Math.max(0, world.matchTimer - dt);
       if (world.respawnTimer <= 0) respawn();
     }
   }
