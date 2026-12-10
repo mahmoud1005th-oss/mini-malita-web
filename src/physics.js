@@ -1,7 +1,7 @@
 // Soldier physics. Pure logic: no canvas, no DOM, so it can be run and tested
 // in Node. Call stepSoldier once per fixed 1/60 s step.
 
-import { PHYS, SOLDIER, WORLD } from './config.js';
+import { PHYS, RULES, SOLDIER, WORLD } from './config.js';
 import { moveAndCollide, isOnGround } from './collision.js';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -92,7 +92,10 @@ export function stepSoldier(e, input, solids, dt = PHYS.step) {
       e.vy -= PHYS.jetThrust * dt;
       e.vy = Math.max(e.vy, -PHYS.maxRise);
     }
-    e.fuel = Math.max(0, e.fuel - PHYS.fuelDrainPerSecond * dt);
+    // His rule: the jetpack never runs dry. With unlimited fuel the tank is
+    // held full, so the HUD bar reads full and no flight is ever cut short.
+    if (RULES.infiniteFuel) e.fuel = 1;
+    else e.fuel = Math.max(0, e.fuel - PHYS.fuelDrainPerSecond * dt);
   } else {
     e.pulseTimer = 0;
     e.vy += PHYS.gravity * dt;
