@@ -254,3 +254,115 @@ body {
 #btn-grenade.active {
   background: rgba(243, 156, 18, 0.45);
 }
+
+/* ---------- HUD v2: the real Mini Militia layout ----------
+   Absolute left/right on each corner, because the page is rtl and a flex row
+   would put the health bars on the right. */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.hud-tl {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.vitals { display: flex; flex-direction: column; gap: 3px; }
+
+.vbar {
+  width: 132px;
+  height: 11px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.vbar.thin { height: 5px; }
+
+.vfill { height: 100%; width: 100%; transition: width 0.08s linear; }
+.vfill.hp { background: #3aa0ff; }
+.vfill.armour { background: #ff3ea5; }
+.vfill.fuel { background: rgba(240, 245, 255, 0.75); }
+
+.hud-tc {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  direction: ltr;
+}
+
+#timer-label {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+}
+
+#status-text { font-size: 10px; opacity: 0.6; }
+
+.hud-tr {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  text-align: right;
+  direction: ltr;
+}
+
+#weapon-label { font-size: 12px; opacity: 0.9; }
+
+.ammo-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: flex-end;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grenade-icon { font-size: 12px; opacity: 0.85; }
+
+#kill-feed {
+  position: static;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  transform: none;
+  font-size: 11px;
+  max-width: 46vw;
+}
+
+#kill-feed .feed-line {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+
+#banner {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  color: #ffeaa7;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s linear;
+  direction: ltr;
+  white-space: nowrap;
+}
+
+#banner.show { opacity: 1; }
