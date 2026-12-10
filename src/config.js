@@ -54,7 +54,7 @@ export const PHYS = {
   fuelRefillGroundSeconds: plain(6.0),
   fuelRefillAirSeconds: plain(12.0),
 
-  walk: lin(290),
+  walk: lin(420), // his number, chosen over the 160-190 px/s the reference footage reads
   groundAccel: lin(1900),
   groundFrictionPerTick: plain(0.8), // per 1/60 s tick, applied once per fixed step
   airFrictionPerTick: plain(0.99),
