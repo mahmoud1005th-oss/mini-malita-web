@@ -30,6 +30,14 @@ export function createRenderer(canvas) {
   let viewW = canvas.clientWidth || 800;
   let viewH = canvas.clientHeight || 450;
   let sky = null;
+  // His reference: the soldier is 9.5% of the frame height. A fixed zoom cannot
+  // hold that on a phone and on a desktop at once, so the zoom follows the
+  // viewport instead.
+  function zoomFor(h) {
+    const target = h * 0.095;
+    return Math.max(0.55, Math.min(2.0, target / SOLDIER.height));
+  }
+
   let wallColor = null;
   let wallTop = null;
   let wallShade = null;
@@ -219,7 +227,7 @@ export function createRenderer(canvas) {
     const { player, solids, cam, world } = state;
     const px = player.prevX + (player.x - player.prevX) * alpha;
     const py = player.prevY + (player.y - player.prevY) * alpha;
-    const zoom = RENDER.zoom;
+    const zoom = zoomFor(viewH);
 
     // His map brings its own palette. When it does, the sky and the platforms
     // use his colours; when it does not, ours stay.
@@ -299,9 +307,20 @@ export function createRenderer(canvas) {
         firing: !!(world.weapons && world.weapons.cooldown > 0),
         weapon: Weapons.currentWeapon(world),
       }));
-    if (!drawnAsSprite) Art.drawSoldier(ctx, {
+    if (!drawnAsSprite) {
+      // art.js draws in its own local units: the boots end at +25 and the hat
+      // spikes reach -34, so the figure is 59 units tall with its origin at the
+      // hip. Scale it to the collision height and place that origin so the
+      // boots land exactly on the collision bottom, which is the surface he
+      // stands on. Without this he floats above the ground by a few pixels.
+      const ART_FEET = 25;
+      const ART_TOP = -34;
+      const artScale = SOLDIER.height / (ART_FEET - ART_TOP);
+      const artY = py + SOLDIER.height / 2 - ART_FEET * artScale;
+      Art.drawSoldier(ctx, {
       x: px,
-      y: py,
+      y: artY,
+      scale: artScale,
       angle: player.aimAngle,
       vx: player.vx,
       vy: player.vy,
@@ -310,7 +329,8 @@ export function createRenderer(canvas) {
       weapon: Weapons.currentWeapon(world).name,
       cfg: world.character && world.character.cfg,
       isBot: false,
-    });
+      });
+    }
 
     ctx.restore();
   }
@@ -325,7 +345,7 @@ export function createRenderer(canvas) {
       return viewH;
     },
     get zoom() {
-      return RENDER.zoom;
+      return zoomFor(viewH);
     },
   };
 }
