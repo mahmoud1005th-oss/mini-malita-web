@@ -4,23 +4,23 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { PHYS, RENDER, SOLDIER, RULES } from './config.js?v=8';
-import { createFixedLoop } from './loop.js?v=8';
-import { loadMap } from './maps.js?v=8';
-import { createSoldier, stepSoldier } from './physics.js?v=8';
-import { createCamera, updateCamera } from './camera.js?v=8';
-import { createRenderer } from './render.js?v=8';
-import { createInput } from './input.js?v=8';
-import { createHud } from './hud.js?v=8';
-import * as fx from './fx.js?v=8';
-import * as audio from './audio.js?v=8';
-import * as Weapons from './weapons.js?v=8';
-import { cycleWeapon } from './weapons.js?v=8';
-import * as Pickups from './pickups.js?v=8';
-import * as Art from './art.js?v=8';
-import * as Sprites from './sprites.js?v=8';
-import * as Bots from './bots.js?v=8';
-import * as Network from './network.js?v=8';
+import { PHYS, RENDER, SOLDIER, RULES } from './config.js?v=9';
+import { createFixedLoop } from './loop.js?v=9';
+import { loadMap } from './maps.js?v=9';
+import { createSoldier, stepSoldier } from './physics.js?v=9';
+import { createCamera, updateCamera } from './camera.js?v=9';
+import { createRenderer } from './render.js?v=9';
+import { createInput } from './input.js?v=9';
+import { createHud } from './hud.js?v=9';
+import * as fx from './fx.js?v=9';
+import * as audio from './audio.js?v=9';
+import * as Weapons from './weapons.js?v=9';
+import { cycleWeapon } from './weapons.js?v=9';
+import * as Pickups from './pickups.js?v=9';
+import * as Art from './art.js?v=9';
+import * as Sprites from './sprites.js?v=9';
+import * as Bots from './bots.js?v=9';
+import * as Network from './network.js?v=9';
 
 const canvas = document.getElementById('gameCanvas');
 const map = loadMap();
