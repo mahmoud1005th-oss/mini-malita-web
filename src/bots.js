@@ -127,12 +127,21 @@ export function draw(ctx, world) {
       ctx.fill();
     }
 
-    const botFlip = Math.cos(bot.aimAngle || 0) < 0;
     const botSprite = !!(bot.sprite && Sprites.isReady() &&
-      Sprites.draw(ctx, bot.sprite, left + SOLDIER.width / 2, top + SOLDIER.height, botFlip ? -1 : 1, SOLDIER.height));
-    if (!botSprite) Art.drawSoldier(ctx, {
+      Sprites.drawEntity(ctx, bot, left, top, SOLDIER.height, {
+        dt: world.stepDt || 1 / 60,
+        flying: !!bot.thrusting || !bot.onGround,
+        firing: bot.fireTimer > (bot.weapon ? bot.weapon.fireInterval : 0) * 2,
+        weapon: bot.weapon,
+      }));
+    if (!botSprite) {
+      const ART_FEET = 25;
+      const ART_TOP = -34;
+      const artScale = SOLDIER.height / (ART_FEET - ART_TOP);
+      Art.drawSoldier(ctx, {
       x: left + SOLDIER.width / 2,
-      y: top + SOLDIER.height / 2,
+      y: top + SOLDIER.height - ART_FEET * artScale,
+      scale: artScale,
       angle: bot.aimAngle || 0,
       vx: bot.vx,
       vy: bot.vy,
@@ -141,7 +150,8 @@ export function draw(ctx, world) {
       weapon: (bot.weapon && bot.weapon.name) || 'M4A1',
       cfg: null,
       isBot: true,
-    });
+      });
+    }
 
     // health pip above the head
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
