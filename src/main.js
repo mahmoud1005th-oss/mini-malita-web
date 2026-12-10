@@ -131,8 +131,8 @@ function focusOnScreen(alpha) {
   const px = player.prevX + (player.x - player.prevX) * alpha;
   const py = player.prevY + (player.y - player.prevY) * alpha;
   return {
-    x: renderer.viewW / 2 + (px - cam.x) * RENDER.zoom,
-    y: renderer.viewH / 2 + (py - cam.y) * RENDER.zoom,
+    x: renderer.viewW / 2 + (px - cam.x) * renderer.zoom,
+    y: renderer.viewH / 2 + (py - cam.y) * renderer.zoom,
     px,
     py,
   };
@@ -195,7 +195,7 @@ function frame(nowMs) {
 
   const alpha = loop.advance(frameTime);
   const focus = focusOnScreen(alpha);
-  updateCamera(cam, focus.px, focus.py, renderer.viewW / RENDER.zoom, renderer.viewH / RENDER.zoom);
+  updateCamera(cam, focus.px, focus.py, renderer.viewW / renderer.zoom, renderer.viewH / renderer.zoom);
 
   renderer.draw({ player, solids: world.solids, cam, world }, alpha, frameTime);
 
