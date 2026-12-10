@@ -316,7 +316,7 @@ export function createRenderer(canvas) {
       const ART_FEET = 25;
       const ART_TOP = -34;
       const artScale = SOLDIER.height / (ART_FEET - ART_TOP);
-      const artY = py + SOLDIER.height / 2 - ART_FEET * artScale;
+      const artY = py + SOLDIER.height - ART_FEET * artScale;
       Art.drawSoldier(ctx, {
       x: px,
       y: artY,
