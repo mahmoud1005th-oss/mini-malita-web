@@ -4,7 +4,7 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { PHYS, RENDER, SOLDIER } from './config.js';
+import { PHYS, RENDER, SOLDIER, RULES } from './config.js';
 import { createFixedLoop } from './loop.js';
 import { loadMap } from './maps.js';
 import { createSoldier, stepSoldier } from './physics.js';
@@ -30,12 +30,16 @@ const renderer = createRenderer(canvas);
 
 const hud = createHud({
   hpFill: document.getElementById('hp-fill'),
+  armourFill: document.getElementById('armour-fill'),
   fuelFill: document.getElementById('fuel-fill'),
+  timerLabel: document.getElementById('timer-label'),
   statusText: document.getElementById('status-text'),
   debugText: document.getElementById('debug-text'),
   feedBox: document.getElementById('kill-feed'),
   weaponLabel: document.getElementById('weapon-label'),
-  scoreLabel: document.getElementById('score-label'),
+  ammoLabel: document.getElementById('ammo-label'),
+  grenadeLabel: document.getElementById('grenade-label'),
+  bannerBox: document.getElementById('banner'),
 });
 
 const input = createInput({
@@ -58,10 +62,12 @@ const world = {
 };
 
 Weapons.init(world);
-// Roster: his ten named presets first, then the characters cut from his art
-// sheets. Both live in one list so either answer to replace-or-add works.
+world.matchTimer = 15 * 60; // the match clock the HUD counts down from
+// Roster: his ruling, 10 Dec. Ten named characters, inspired by the 24 cut
+// images. The ten presets ARE the roster; the cut sprites stay in the repo as
+// the style reference the presets are drawn toward, not as selectable entries.
 Sprites.load();
-const ROSTER = [...Art.CHARACTERS, ...Sprites.SPRITE_CHARS];
+const ROSTER = [...Art.CHARACTERS];
 world.roster = ROSTER;
 world.character = ROSTER[0];
 Pickups.init(world);
@@ -116,7 +122,7 @@ function respawn() {
   player.hp = player.maxHp;
   player.dead = false;
   player.fallDamage = 0;
-  player.guard = 1.6; // bots hold fire for a moment after a respawn
+  player.guard = RULES.shieldSeconds; // his rule: 3 s of protection after a respawn
   world.respawnTimer = 0;
 }
 
@@ -163,12 +169,13 @@ function step(dt) {
 
   if (player.dead) {
     if (!world.respawnTimer) {
-      world.respawnTimer = 2; // seconds, on the simulation clock
+      world.respawnTimer = RULES.respawnSeconds; // his rule: 5 s, on the simulation clock
       world.score.deaths++;
       fx.feed(world, 'You were killed', 'bad');
       fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
     } else {
       world.respawnTimer -= dt;
+      if (world.matchTimer > 0) world.matchTimer = Math.max(0, world.matchTimer - dt);
       if (world.respawnTimer <= 0) respawn();
     }
   }
@@ -198,7 +205,7 @@ function frame(nowMs) {
     fpsAccum = 0;
     fpsFrames = 0;
   }
-  hud.update(player, fps, world);
+  hud.update(player, fps, world, frameTime);
 
   requestAnimationFrame(frame);
 }
