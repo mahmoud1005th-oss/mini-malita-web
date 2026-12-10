@@ -46,17 +46,72 @@ export function createRenderer(canvas) {
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 120));
 
-  function emitSmoke(x, y, dt) {
+  // His ruling, 10 Dec: the flame does not come out of the back. It comes from
+  // under the leg, and that is what lifts him. So the emitter sits low, at the
+  // rear, on the leg side, and the plume streams opposite the direction of
+  // travel: down while rising, back while flying forward, along the travel line
+  // when climbing forward.
+  const plumeAnchor = (e, px, py) => {
+    const facing = (e.facing || 1) >= 0 ? 1 : -1;
+    return {
+      x: px - facing * 3, // rear of the body, on the leg side
+      y: py + SOLDIER.height / 2 - 4, // shin band, just above the boot
+    };
+  };
+
+  const plumeDir = (e) => {
+    const vx = e.vx || 0;
+    const vy = e.vy || 0;
+    const sp = Math.hypot(vx, vy);
+    if (sp > 30) return { x: -vx / sp, y: -vy / sp }; // opposite the travel
+    return { x: 0, y: 1 }; // standing on the thrust: straight down
+  };
+
+  function drawPlume(e, px, py, dt) {
+    if (!RENDER.smoke) return;
+    const a = plumeAnchor(e, px, py);
+    const d = plumeDir(e);
+    const thrust = Math.min(1, Math.max(0.35, (e.thrustStrength ?? 1)));
+    const len = SOLDIER.height * (0.75 + 0.25 * thrust) * (0.9 + Math.random() * 0.2);
+    const tailX = a.x + d.x * len;
+    const tailY = a.y + d.y * len;
+    const nx = -d.y;
+    const ny = d.x;
+    const w0 = 2.6; // narrow at the emitter
+    const w1 = 6.5; // opens toward the tail
+    const grad = ctx.createLinearGradient(a.x, a.y, tailX, tailY);
+    grad.addColorStop(0, 'rgba(255, 252, 235, 0.95)');
+    grad.addColorStop(0.35, 'rgba(255, 214, 120, 0.7)');
+    grad.addColorStop(1, 'rgba(190, 205, 235, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(a.x + nx * w0, a.y + ny * w0);
+    ctx.lineTo(tailX + nx * w1, tailY + ny * w1);
+    ctx.lineTo(tailX - nx * w1, tailY - ny * w1);
+    ctx.lineTo(a.x - nx * w0, a.y - ny * w0);
+    ctx.closePath();
+    ctx.fill();
+    // a soft white core so the plume reads at 1.5x zoom
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(a.x + d.x * len * 0.55, a.y + d.y * len * 0.55);
+    ctx.stroke();
+    emitSmoke(tailX, tailY, d, dt);
+  }
+
+  function emitSmoke(x, y, d, dt) {
     if (!RENDER.smoke) return;
     if (puffs.length < 90) {
       puffs.push({
-        x: x + (Math.random() - 0.5) * 8,
+        x: x + (Math.random() - 0.5) * 6,
         y,
-        vx: (Math.random() - 0.5) * 40,
-        vy: 60 + Math.random() * 60,
+        vx: d.x * (30 + Math.random() * 40) + (Math.random() - 0.5) * 20,
+        vy: d.y * (30 + Math.random() * 40) + (Math.random() - 0.5) * 20,
         life: 0,
         max: RENDER.smokeLife * (0.7 + Math.random() * 0.6),
-        r: 2.5 + Math.random() * 2,
+        r: 2.0 + Math.random() * 1.6,
       });
     }
     for (let i = puffs.length - 1; i >= 0; i--) {
@@ -200,7 +255,7 @@ export function createRenderer(canvas) {
       fx.draw(ctx, world);
     }
 
-    if (player.thrusting) emitSmoke(px, py + SOLDIER.height / 2, dt);
+    if (player.thrusting) drawPlume(player, px, py, dt);
     for (const p of puffs) {
       const t = p.life / p.max;
       ctx.fillStyle = `rgba(214, 219, 226, ${0.45 * (1 - t)})`;
